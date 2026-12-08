@@ -1,0 +1,276 @@
+spring:
+  # Secrets can also come from files (Docker/Kubernetes secrets, Vault agent): a file named like the variable,
+  # e.g. /run/secrets/DATA_ENCRYPTION_KEY, satisfies ${DATA_ENCRYPTION_KEY}. Env vars still work as before.
+  config:
+    import: "optional:configtree:${SECRETS_DIR:/run/secrets/}"
+  profiles:
+    # No default: `java -jar` without SPRING_PROFILES_ACTIVE runs the hardened base config, never `dev`
+    # (mvn spring-boot:run still uses dev via the maven plugin config)
+    active: ${SPRING_PROFILES_ACTIVE:}
+
+  application:
+    name: chat-backend
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+  datasource:
+    # sslMode=PREFERRED encrypts whenever the server offers TLS (MySQL 8 does by default); use VERIFY_IDENTITY
+    # with a trusted certificate when the database is on another host
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:chatdb}?createDatabaseIfNotExist=true&sslMode=${DB_SSL_MODE:PREFERRED}&connectionTimeZone=UTC
+    # No default user (never silently connect as root)
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+
+  # Flyway owns the schema (src/main/resources/db/migration). An existing database created before Flyway is
+  # baselined at version 1 (V1 = that schema); an empty one runs V1.
+  # Java 25: Tomcat request threads and the default @Async executor use virtual threads (no pinning on
+  # synchronized since JDK 24). CPU-bound media extraction keeps its own bounded pool (AsyncConfig).
+  threads:
+    virtual:
+      enabled: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 1
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        # Group INSERT/UPDATE statements into JDBC batches (bulk participant/receipt/outbox writes)
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+    open-in-view: false
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 2
+
+  # Job queues (media extraction). Only used when app.media.extraction-mode=queue; without RabbitMQ the
+  # backend runs extraction in-process.
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_AMQP_PORT:5672}
+    username: ${RABBITMQ_USER:}
+    password: ${RABBITMQ_PASSWORD:}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    listener:
+      simple:
+        # Media extraction is CPU-bound: a couple of jobs per worker at a time
+        concurrency: 1
+        max-concurrency: 2
+        prefetch: 1
+        default-requeue-rejected: false
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Defaults target the local Keycloak of the Docker stack (see app.keycloak below)
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:${app.keycloak.url}/realms/${app.keycloak.realm}}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:${app.keycloak.internal-url}/realms/${app.keycloak.realm}/protocol/openid-connect/certs}
+      client:
+        registration:
+          keycloak:
+            client-id: ${KEYCLOAK_CLIENT_ID:konnek}
+            client-secret: ${KEYCLOAK_CLIENT_SECRET}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/api/auth/callback"
+            scope: openid,profile,email
+        provider:
+          keycloak:
+            # Browser-facing (redirects)
+            authorization-uri: ${KEYCLOAK_AUTH_URI:${app.keycloak.url}/realms/${app.keycloak.realm}/protocol/openid-connect/auth}
+            # Backend -> Keycloak calls
+            token-uri: ${KEYCLOAK_TOKEN_URI:${app.keycloak.internal-url}/realms/${app.keycloak.realm}/protocol/openid-connect/token}
+            user-info-uri: ${KEYCLOAK_USERINFO_URI:${app.keycloak.internal-url}/realms/${app.keycloak.realm}/protocol/openid-connect/userinfo}
+            jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:${app.keycloak.internal-url}/realms/${app.keycloak.realm}/protocol/openid-connect/certs}
+
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+server:
+  port: ${SERVER_PORT:8086}
+  # Only nginx (same host) may reach the backend; in a container set SERVER_ADDRESS=0.0.0.0
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  # Trust X-Forwarded-For/Proto from the local reverse proxy only (Tomcat's internal-proxy ranges), so
+  # rate limits and logs see the real client IP instead of nginx's
+  forward-headers-strategy: native
+  error:
+    include-message: never
+
+# Only the health endpoint is exposed, without details. Kubernetes/compose use the probe groups:
+# /actuator/health/liveness (process alive) and /actuator/health/readiness (DB + Redis reachable).
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState, db, redis
+  health:
+    # RabbitMQ is only needed for the STOMP relay / job queues; report it only where it is configured
+    rabbit:
+      enabled: ${RABBITMQ_HEALTH_ENABLED:false}
+
+# OpenAPI spec (/v3/api-docs) and Swagger UI (/swagger-ui.html): off unless OPENAPI_ENABLED=true (local dev only)
+springdoc:
+  api-docs:
+    enabled: ${OPENAPI_ENABLED:false}
+  swagger-ui:
+    enabled: ${OPENAPI_ENABLED:false}
+
+# LiveKit Configuration
+livekit:
+  api-key: ${LIVEKIT_API_KEY:}
+  api-secret: ${LIVEKIT_API_SECRET:}
+  ws-url: ${LIVEKIT_WS_URL:ws://localhost:7880}
+
+# S3-compatible object storage (SeaweedFS in the Docker stack). No default credentials: set S3_ACCESS_KEY / S3_SECRET_KEY
+storage:
+  s3:
+    endpoint: ${S3_ENDPOINT:http://localhost:8333}
+    access-key: ${S3_ACCESS_KEY:}
+    secret-key: ${S3_SECRET_KEY:}
+    bucket-name: ${S3_BUCKET_NAME:chat-media}
+    region: ${S3_REGION:us-east-1}
+    # Browser-reachable S3 origin for presigned URLs (e.g. http://localhost:8088, proxied by nginx to the
+    # storage service with the Host header unchanged). Empty = media is streamed through the backend.
+    public-endpoint: ${S3_PUBLIC_ENDPOINT:}
+    presign-ttl-seconds: ${S3_PRESIGN_TTL_SECONDS:300}
+  limits:
+    max-storage-bytes: 107374182400  # 100 GB
+    warning-threshold-percent: 80
+    critical-threshold-percent: 95
+  temp-dir: ${STORAGE_TEMP_DIR:}  # Temp directory for video processing (defaults to system temp if empty)
+
+# Application Configuration
+app:
+  keycloak:
+    # URL the browser uses (login/logout redirects) and that appears as "iss" in tokens.
+    # *.localhost resolves to 127.0.0.1 in browsers; the Docker stack also aliases it to the Keycloak container.
+    url: ${KEYCLOAK_URL:http://keycloak.localhost:8180}
+    # URL the backend itself calls (token, JWKs). Java on Windows/macOS does not resolve *.localhost, so a
+    # backend started directly on the host reaches the published port on localhost instead.
+    internal-url: ${KEYCLOAK_INTERNAL_URL:http://localhost:8180}
+    realm: ${KEYCLOAK_REALM:konnek}
+
+  auth:
+    cookie:
+      name: KONNEK_SESSION
+      max-age-seconds: 86400  # 24 hours
+      secure: true
+      same-site: Lax
+    frontend-url: ${FRONTEND_URL:http://localhost:5173}
+
+  websocket:
+    # Deployed origins come from env (e.g. WEBSOCKET_ALLOWED_ORIGINS=https://chat.your-domain,https://admin.your-domain)
+    allowed-origins: ${WEBSOCKET_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+    # STOMP broker. Empty relay host = in-memory broker (one node only). With several backend nodes every
+    # node must relay to the same RabbitMQ (STOMP plugin) so messages reach users connected elsewhere.
+    broker:
+      relay-host: ${STOMP_RELAY_HOST:}
+      relay-port: ${STOMP_RELAY_PORT:61613}
+      login: ${RABBITMQ_USER:}
+      passcode: ${RABBITMQ_PASSWORD:}
+      virtual-host: ${RABBITMQ_VHOST:/}
+
+  # What this node does. api = REST + WebSocket; worker = scheduled jobs, search indexing, media extraction.
+  # A single node runs both; in a cluster run N api nodes and 1+ worker nodes from the same image.
+  cluster:
+    roles: ${KONNEK_ROLES:api,worker}
+
+  # Optional MySQL read replica (e.g. a managed read replica). Empty = single database.
+  datasource:
+    replica:
+      url: ${DB_REPLICA_URL:}
+      username: ${DB_REPLICA_USERNAME:}
+      password: ${DB_REPLICA_PASSWORD:}
+
+  media:
+    # local = extraction in this JVM (@Async); queue = RabbitMQ queue consumed by worker nodes
+    extraction-mode: ${MEDIA_EXTRACTION_MODE:local}
+
+  presence:
+    heartbeat-interval-seconds: 30
+    timeout-seconds: 90
+    away-threshold-seconds: 300
+    # Last socket closed -> OFFLINE only if no session reconnects within this (page refresh, network blip)
+    offline-grace-seconds: 15
+
+  typing:
+    timeout-seconds: 5
+
+  search:
+    meilisearch:
+      # Empty = disabled: message search falls back to SQL LIKE
+      url: ${MEILI_URL:}
+      master-key: ${MEILI_MASTER_KEY:}
+      index: ${MEILI_INDEX:messages}
+      sync-interval-ms: 2000
+
+  security:
+    # AES-256 key (base64 of 32 bytes) for encrypting sensitive columns such as SIP passwords.
+    # Required at startup; never change it without re-encrypting existing data.
+    data-encryption-key: ${DATA_ENCRYPTION_KEY:}
+    # Key rotation (see DataEncryptor): id of the active key, decrypt-only old keys ("id:base64,id:base64"),
+    # and the id that values written before key ids (enc:v1:, cookie v1.) belong to
+    data-encryption-key-id: ${DATA_ENCRYPTION_KEY_ID:k1}
+    data-encryption-old-keys: ${DATA_ENCRYPTION_OLD_KEYS:}
+    data-encryption-legacy-key-id: ${DATA_ENCRYPTION_LEGACY_KEY_ID:k1}
+
+cors:
+  allowed-origins:
+    - http://localhost:3000
+    - http://localhost:5173
+    - http://localhost:5174
+    # Deployed origins: set CORS_ALLOWEDORIGINS=https://chat.your-domain,https://admin.your-domain
+  allowed-methods:
+    - GET
+    - POST
+    - PUT
+    - PATCH
+    - DELETE
+    - OPTIONS
+  allowed-headers:
+    - "*"
+  allow-credentials: true
+  max-age: 3600
+
+logging:
+  file:
+    path: ./logs
+  level:
+    root: INFO
+    com.codelabr.chatserver: INFO
+    org.springframework.security: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.orm.jdbc.bind: WARN

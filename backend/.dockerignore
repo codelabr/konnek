@@ -1,0 +1,10 @@
+target/
+logs/
+.idea/
+.vscode/
+*.iml
+.env
+.env.*
+docker-compose*.yml
+livekit*.yaml
+config/

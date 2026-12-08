@@ -1,0 +1,24 @@
+# Development profile overrides (no secrets here: they live in backend/config/application-dev.yml,
+# which Spring Boot loads from ./config when started from the backend directory and which is never packaged)
+# Activate with: --spring.profiles.active=dev
+
+spring:
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  error:
+    include-message: always
+
+app:
+  auth:
+    cookie:
+      secure: false
+
+logging:
+  level:
+    com.codelabr.chatserver: DEBUG
+    org.hibernate.SQL: DEBUG
