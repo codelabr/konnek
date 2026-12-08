@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/konnek.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Konnek - All in one communication platform</title>
+    <meta name="description" content="Konnek - Connect with friends, family, and colleagues through instant messaging, group chats, and public channels." />
+    <meta name="theme-color" content="#1f52d6" />
+
+    <!-- Security: referrer policy (can be set via meta tag) -->
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <!-- Note: X-Frame-Options and X-Content-Type-Options must be set as HTTP headers on the server -->
+
+    <!-- Preconnect to external resources for performance -->
+    <link rel="preconnect" href="https://platform.twitter.com" />
+    <link rel="preconnect" href="https://www.facebook.com" />
+    <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- iOS PWA Support -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Konnek" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+
+    <!-- Windows PWA -->
+    <meta name="msapplication-TileColor" content="#0f172a" />
+    <meta name="msapplication-TileImage" content="/icons/icon-144x144.png" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

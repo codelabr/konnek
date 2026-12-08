@@ -1,0 +1,114 @@
+import apiClient, { getApiBaseUrl } from '../api/axiosConfig';
+import { userApi } from '../api/userApi';
+import { websocketService } from './websocketService';
+
+interface SessionStatus {
+  authenticated: boolean;
+  expiresAt?: number;
+}
+
+let sessionCheckInterval: NodeJS.Timeout | null = null;
+
+/**
+ * Check if user is authenticated by calling the session endpoint
+ */
+export const checkSession = async (): Promise<SessionStatus> => {
+  try {
+    const response = await apiClient.get<SessionStatus>('/auth/session');
+    return response.data;
+  } catch {
+    return { authenticated: false };
+  }
+};
+
+/**
+ * Redirect to login page (backend handles Keycloak redirect)
+ */
+export const login = (returnUrl?: string): void => {
+  const baseUrl = getApiBaseUrl();
+  const currentUrl = returnUrl || window.location.href;
+  window.location.href = `${baseUrl}/api/auth/login?returnUrl=${encodeURIComponent(currentUrl)}`;
+};
+
+/**
+ * Logout - clears session and optionally redirects to Keycloak logout
+ */
+export const logout = async (fullLogout: boolean = false): Promise<void> => {
+  // Clear session check interval
+  if (sessionCheckInterval) {
+    clearInterval(sessionCheckInterval);
+    sessionCheckInterval = null;
+  }
+
+  // Disconnect WebSocket immediately
+  websocketService.disconnect();
+
+  // Notify backend of logout (fire and forget - don't block redirect)
+  userApi.logout().catch(error => {
+    console.error('Failed to notify backend of logout:', error);
+  });
+
+  if (fullLogout) {
+    // Full Keycloak logout (SSO logout) - pass current origin to redirect back
+    const baseUrl = getApiBaseUrl();
+    const currentOrigin = window.location.origin;
+    window.location.href = `${baseUrl}/api/auth/logout/keycloak?returnUrl=${encodeURIComponent(currentOrigin)}`;
+  } else {
+    // Clear session cookie and redirect immediately
+    apiClient.post('/auth/logout').catch(error => {
+      console.error('Failed to logout:', error);
+    });
+    // Redirect to login without waiting
+    login();
+  }
+};
+
+/**
+ * Refresh the session token
+ */
+export const refreshSession = async (): Promise<boolean> => {
+  try {
+    const response = await apiClient.post<{ success: boolean; expiresAt?: number }>('/auth/refresh');
+    return response.data.success;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Set up periodic session refresh
+ */
+export const setupSessionRefresh = (): void => {
+  // Refresh session every 4 minutes (tokens typically expire in 5 minutes)
+  if (sessionCheckInterval) {
+    clearInterval(sessionCheckInterval);
+  }
+
+  sessionCheckInterval = setInterval(async () => {
+    const session = await checkSession();
+    if (!session.authenticated) {
+      // Session expired, redirect to login
+      login();
+    } else if (session.expiresAt) {
+      // Check if token is about to expire (within 2 minutes)
+      const timeUntilExpiry = session.expiresAt - Date.now();
+      if (timeUntilExpiry < 120000) {
+        await refreshSession();
+      }
+    }
+  }, 240000); // 4 minutes
+};
+
+/**
+ * Initialize authentication - check session and set up refresh
+ */
+export const initAuth = async (): Promise<boolean> => {
+  const session = await checkSession();
+
+  if (session.authenticated) {
+    setupSessionRefresh();
+    return true;
+  }
+
+  return false;
+};
