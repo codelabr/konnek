@@ -9,6 +9,9 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/codelabr/konnek/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush"><img src="https://github.com/codelabr/konnek/actions/workflows/ci.yml/badge.svg?branch=main&event=push" alt="CI"></a>
+  <a href="https://github.com/codelabr/konnek/commits/main"><img src="https://img.shields.io/github/last-commit/codelabr/konnek" alt="Last commit"></a>
+  <a href="https://github.com/codelabr/konnek/stargazers"><img src="https://img.shields.io/github/stars/codelabr/konnek?style=flat" alt="GitHub stars"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
   <img src="https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white" alt="Java 25">
   <img src="https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 3.5">
