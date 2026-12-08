@@ -3,6 +3,8 @@
 **/dist
 **/.env
 **/.env.local
+# Root env files (.env.ci, ...); the apps' own .env.production files are build inputs and stay
+.env.*
 backend/
 chatclient/e2e/
 docker/keycloak/
