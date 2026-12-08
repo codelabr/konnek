@@ -1,0 +1,401 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   Konnek — Keycloak 24 login theme
+   Two halves on a wide screen: the brand panel (mark, name, tagline over a drawn
+   network) and the form in a card that crosses the seam. One column below 768px,
+   where the card rises into the brand band.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --kn-brand: #1f52d6;
+  --kn-brand-hover: #1a42b0;
+  --kn-brand-soft: #93b6fa;
+  --kn-brand-pale: #dbe8fe;
+  --kn-canvas: #f2f6ff;
+  --kn-card: #ffffff;
+  --kn-ink: #1f2333;
+  --kn-muted: #5b6072;
+  --kn-edge: rgba(0, 0, 0, 0.12);
+  --kn-shade-soft: rgba(20, 24, 40, 0.13);
+  --kn-shade-deep: rgba(20, 24, 40, 0.25);
+  --kn-on-brand: #ffffff;
+  --kn-on-brand-dim: rgba(255, 255, 255, 0.8);
+  --kn-on-brand-wash: rgba(255, 255, 255, 0.14);
+  --kn-alarm: #b42318;
+  --kn-alarm-wash: #fef3f2;
+  --kn-radius-ctl: 6px;
+  --kn-radius-tile: 8px;
+  --kn-radius-float: 14px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body.kn-body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  color: var(--kn-ink);
+  line-height: 1.5;
+  background: var(--kn-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: var(--kn-brand); text-decoration: none; transition: color .15s ease; }
+a:hover { color: var(--kn-brand-hover); text-decoration: underline; }
+
+:focus-visible { outline: 2px solid transparent; outline-offset: 2px; }
+
+/* ── Page ─────────────────────────────────────────────────────────────── */
+
+.kn-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--kn-canvas) 0%, var(--kn-canvas) 50%, rgba(224, 231, 255, .55) 100%);
+}
+
+.kn-echo {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 42%;
+  height: 56%;
+  pointer-events: none;
+}
+
+/* ── Brand panel ──────────────────────────────────────────────────────── */
+
+.kn-panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 64px 28px;
+  background: var(--kn-brand);
+  color: var(--kn-on-brand);
+}
+
+.kn-artwork { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+
+.kn-panel-locale { position: absolute; top: 20px; right: 20px; }
+
+.kn-brand { position: relative; display: flex; align-items: center; gap: 13px; }
+
+.kn-brand-tile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--kn-radius-tile);
+  background: var(--kn-on-brand-wash);
+  overflow: hidden;
+}
+.kn-brand-tile img { width: 40px; height: 40px; display: block; }
+
+.kn-brand-text { min-width: 0; }
+
+.kn-brand-name {
+  display: block;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
+.kn-brand-tagline-small {
+  display: block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.2;
+  color: var(--kn-on-brand-dim);
+}
+
+.kn-strapline { position: relative; display: none; margin-top: 48px; }
+.kn-strapline p {
+  margin: 20px 0 0;
+  max-width: 15ch;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+}
+
+.kn-hairline { display: block; width: 48px; height: 1px; background: rgba(31, 82, 214, .6); margin-bottom: 20px; }
+.kn-hairline-light { background: rgba(255, 255, 255, .35); margin-bottom: 0; }
+
+/* ── Language toggle ──────────────────────────────────────────────────── */
+
+.kn-locale {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--kn-edge);
+  background: var(--kn-card);
+}
+.kn-locale-item {
+  min-width: 34px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--kn-muted);
+}
+.kn-locale-item:hover { color: var(--kn-brand); text-decoration: none; }
+.kn-locale-item.is-current { background: var(--kn-brand-pale); color: var(--kn-brand); }
+
+.kn-panel .kn-locale { border-color: rgba(255, 255, 255, .25); background: var(--kn-on-brand-wash); }
+.kn-panel .kn-locale-item { color: var(--kn-on-brand-dim); }
+.kn-panel .kn-locale-item:hover { color: var(--kn-on-brand); }
+.kn-panel .kn-locale-item.is-current { background: var(--kn-on-brand); color: var(--kn-brand); }
+
+/* ── Form column ──────────────────────────────────────────────────────── */
+
+.kn-column { position: relative; z-index: 10; display: flex; flex: 1; flex-direction: column; min-width: 0; }
+
+.kn-column-head { display: none; align-items: center; justify-content: flex-end; padding: 20px 32px 20px 120px; }
+
+.kn-main { display: flex; flex: 1; align-items: flex-start; justify-content: center; padding: 0 16px 32px; }
+
+.kn-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 400px;
+  margin-top: -28px;
+  padding: 48px 32px 32px;
+  border: 1px solid var(--kn-edge);
+  border-radius: var(--kn-radius-float);
+  background: var(--kn-card);
+  box-shadow: 0 10px 40px var(--kn-shade-soft);
+}
+/* Hairline, then the page's heading, then any message, then the form */
+.kn-card > .kn-hairline { order: -2; }
+.kn-card > .konnek-card-header { order: -1; }
+
+.kn-column-foot { display: flex; justify-content: center; padding: 0 16px 28px; }
+
+.kn-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--kn-edge);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .7);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--kn-muted);
+}
+
+/* ── Card content (class names shared by every page template) ────────── */
+
+.konnek-card-header { margin-bottom: 28px; }
+
+.konnek-card-title {
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--kn-ink);
+}
+
+.konnek-card-subtitle { margin-top: 8px; font-size: 14px; line-height: 1.6; color: var(--kn-muted); }
+
+.konnek-form-group { margin-bottom: 20px; }
+
+.konnek-label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 500; color: var(--kn-ink); }
+
+.konnek-input,
+.konnek-otp-input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--kn-edge);
+  border-radius: var(--kn-radius-ctl);
+  background: var(--kn-canvas);
+  font: inherit;
+  font-size: 16px; /* iOS zooms in on focus below 16px */
+  color: var(--kn-ink);
+  outline: none;
+  transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.konnek-input::placeholder { color: var(--kn-muted); }
+.konnek-input:focus,
+.konnek-otp-input:focus {
+  border-color: var(--kn-brand);
+  background: var(--kn-card);
+  box-shadow: inset 0 0 0 1px var(--kn-brand);
+}
+.konnek-input.is-invalid { border-color: var(--kn-alarm); }
+.konnek-input.is-invalid:focus { box-shadow: inset 0 0 0 1px var(--kn-alarm); }
+
+.konnek-otp-input { height: 56px; font-size: 24px; font-weight: 600; text-align: center; letter-spacing: 8px; }
+
+/* Show/hide password (added by js/login.js): a 44px hit box inside the field */
+.kn-password { position: relative; }
+.kn-password .konnek-input { padding-right: 48px; }
+.kn-password-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kn-radius-ctl);
+  background: transparent;
+  color: var(--kn-muted);
+  cursor: pointer;
+  transition: color .15s ease;
+}
+.kn-password-toggle:hover { color: var(--kn-brand); }
+.kn-password-toggle svg { width: 17px; height: 17px; }
+
+.konnek-name-row { display: flex; gap: 12px; }
+.konnek-name-row .konnek-form-group { flex: 1; min-width: 0; }
+
+.konnek-checkbox-group { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
+.konnek-checkbox-group input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--kn-brand); cursor: pointer; }
+.konnek-checkbox-group label { font-size: 13px; color: var(--kn-muted); cursor: pointer; user-select: none; }
+
+/* ── Buttons ──────────────────────────────────────────────────────────── */
+
+.konnek-btn-primary,
+.konnek-btn-secondary {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: var(--kn-radius-ctl);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  line-height: 44px;
+  text-align: center;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.konnek-btn-primary {
+  border: 0;
+  background: var(--kn-brand);
+  color: var(--kn-on-brand);
+  box-shadow: 0 2px 8px rgba(31, 82, 214, .25);
+  transition: box-shadow .15s ease, transform .15s ease, background-color .15s ease;
+}
+.konnek-btn-primary:hover { box-shadow: 0 5px 18px rgba(31, 82, 214, .34); }
+.konnek-btn-primary:active { transform: translateY(1px); }
+.konnek-btn-primary:disabled { opacity: .6; box-shadow: none; cursor: default; }
+
+/* The request is out: a bar travels along the button's bottom edge */
+.konnek-btn-primary.is-busy { opacity: .85; pointer-events: none; }
+button.konnek-btn-primary.is-busy::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 33%;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .85);
+  animation: kn-travel 1100ms ease-in-out infinite;
+}
+@keyframes kn-travel { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+@media (prefers-reduced-motion: reduce) {
+  button.konnek-btn-primary.is-busy::after { width: 100%; animation: none; }
+}
+
+.konnek-btn-secondary {
+  border: 1px solid var(--kn-edge);
+  background: var(--kn-card);
+  color: var(--kn-ink);
+  transition: border-color .15s ease, color .15s ease;
+}
+.konnek-btn-secondary:hover { border-color: var(--kn-brand); color: var(--kn-brand); text-decoration: none; }
+
+.konnek-link { font-weight: 500; }
+
+.konnek-forgot-link { margin-top: 16px; text-align: center; font-size: 13px; }
+
+/* ── Messages ─────────────────────────────────────────────────────────── */
+
+.kn-alert {
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border-radius: var(--kn-radius-ctl);
+  border: 1px solid;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.kn-alert-error { border-color: rgba(180, 35, 24, .35); background: var(--kn-alarm-wash); color: var(--kn-alarm); }
+.kn-alert-warning { border-color: rgba(181, 71, 8, .35); background: #fffaeb; color: #93370d; }
+.kn-alert-success { border-color: rgba(6, 118, 71, .35); background: #ecfdf3; color: #05603a; }
+.kn-alert-info { border-color: rgba(31, 82, 214, .3); background: var(--kn-brand-pale); color: #1b3a8c; }
+
+.konnek-field-error { margin-top: 6px; font-size: 12px; color: var(--kn-alarm); }
+
+.konnek-footer { margin-top: 22px; text-align: center; font-size: 13px; color: var(--kn-muted); }
+.konnek-footer a { font-weight: 600; }
+
+.kn-info { margin-top: 16px; font-size: 13px; color: var(--kn-muted); text-align: center; }
+
+/* ── Error page ───────────────────────────────────────────────────────── */
+
+.konnek-error-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 0 20px;
+  border-radius: 50%;
+  background: #fffaeb;
+  color: #dc6803;
+}
+.konnek-error-icon svg { width: 28px; height: 28px; }
+.konnek-error-title { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; margin-bottom: 8px; }
+.konnek-error-message { margin-bottom: 24px; font-size: 14px; line-height: 1.6; color: var(--kn-muted); }
+
+/* ── Wide screens: two halves, the card crossing the seam ─────────────── */
+
+@media (min-width: 768px) {
+  .kn-page { flex-direction: row; align-items: stretch; }
+  .kn-echo { display: block; }
+
+  .kn-panel { width: 52%; max-width: 620px; padding: 56px 48px; }
+  .kn-panel-locale { display: none; }
+  .kn-brand-tagline-small { display: none; }
+  .kn-strapline { display: block; }
+
+  .kn-column { margin-left: -88px; }
+  .kn-column-head { display: flex; }
+  .kn-main { align-items: center; justify-content: flex-start; padding: 0 0 64px; }
+
+  .kn-card {
+    margin-top: 0;
+    padding: 40px;
+    box-shadow: 0 24px 60px -12px var(--kn-shade-deep);
+  }
+
+  .kn-column-foot { justify-content: flex-end; padding: 0 32px 20px; }
+
+  .konnek-input { font-size: 14px; }
+}
+
+@media (max-width: 420px) {
+  .konnek-name-row { flex-direction: column; gap: 0; }
+}

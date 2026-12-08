@@ -1,0 +1,30 @@
+# LiveKit for the local Docker Desktop stack (not for production: it advertises 127.0.0.1).
+# API key/secret come from the LIVEKIT_KEYS env var set in docker-compose.yml.
+port: 7880
+bind_addresses:
+  - 0.0.0.0
+
+rtc:
+  tcp_port: 7881
+  port_range_start: 40000
+  port_range_end: 40100
+  # The browser runs on the same machine; advertise loopback instead of probing a public IP
+  use_external_ip: false
+  node_ip: 127.0.0.1
+
+turn:
+  enabled: false
+
+room:
+  max_participants: 100
+  empty_timeout: 300
+  departure_timeout: 10
+
+# Must match LIVEKIT_API_KEY in .env (YAML has no env substitution)
+webhook:
+  api_key: konnek-local
+  urls:
+    - http://backend:8086/api/livekit/webhook
+
+logging:
+  level: info

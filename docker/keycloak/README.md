@@ -1,0 +1,169 @@
+# Konnek Keycloak Theme
+
+Custom Keycloak 24.0.4 login theme for Konnek, in the Konnek blue palette. On a wide screen the page has two halves: a brand panel (logo, name, tagline over a drawing of the logo's node network) and the form in a card that overlaps the seam; below 768px the panel becomes a band and the card rises into it. Pages have a VI/EN language toggle, a show/hide password button and a busy state on the submit button. No PatternFly: the theme loads only its own `styles.css` and `login.js`.
+
+## Theme Contents
+
+| Screen | Template | Description |
+|--------|----------|-------------|
+| Login | `login.ftl` | Username/password with remember me |
+| Registration | `register.ftl` | Full sign-up form with validation |
+| Forgot Password | `login-reset-password.ftl` | Email/username reset link |
+| OTP / 2FA | `login-otp.ftl` | Authenticator code input |
+| Update Profile | `login-update-profile.ftl` | Edit name and email |
+| Error | `error.ftl` | Styled error page |
+
+## Account console ("My account")
+
+`themes/konnek/account/` extends Keycloak's React account console (`parent=keycloak.v3`) with `css/account.css` (PatternFly 4 variable overrides: Konnek blue header and primary colour, light sidebar, system font, 6px controls), the `img/konnek-wordmark.svg` header logo and the Konnek favicon. The realm sets `accountTheme: konnek` next to `loginTheme`. Bump the `?v=` in its `styles` property when `account.css` changes.
+
+## File Structure
+
+```
+themes/konnek/
+└── login/
+    ├── theme.properties              # Theme config (parent=base)
+    ├── template.ftl                  # Base layout (brand panel, card, language toggle)
+    ├── login.ftl                     # Login screen
+    ├── register.ftl                  # Registration screen
+    ├── login-reset-password.ftl      # Forgot password
+    ├── login-otp.ftl                 # OTP / 2FA
+    ├── login-update-profile.ftl      # Update profile
+    ├── error.ftl                     # Error page
+    ├── messages/
+    │   ├── messages_en.properties    # English translations
+    │   └── messages_vi.properties    # Vietnamese translations
+    └── resources/
+        ├── css/
+        │   └── styles.css            # Full stylesheet (colours as CSS variables in :root)
+        ├── js/
+        │   └── login.js              # Show/hide password, busy submit button
+        └── img/
+            └── logo.png              # Konnek app icon
+```
+
+## Deployment
+
+### Option 1: Standalone Keycloak
+
+1. **Copy the theme** to your Keycloak installation:
+
+   ```bash
+   cp -r themes/konnek /path/to/keycloak/themes/
+   ```
+
+   For example, if Keycloak is installed at `/opt/keycloak`:
+   ```bash
+   cp -r themes/konnek /opt/keycloak/themes/
+   ```
+
+2. **Restart Keycloak** to detect the new theme:
+
+   ```bash
+   /opt/keycloak/bin/kc.sh start
+   ```
+
+3. **Configure the realm** to use the theme:
+   - Log in to Keycloak Admin Console (`http://localhost:8080/admin`)
+   - Select your realm (e.g., `konnek`)
+   - Go to **Realm Settings** → **Themes** tab
+   - Set **Login theme** to `konnek`
+   - Click **Save**
+
+4. **Set Vietnamese as default locale**:
+   - Go to **Realm Settings** → **Localization** tab
+   - Enable **Internationalization**
+   - Add `vi` to **Supported Locales**
+   - Set **Default Locale** to `vi`
+   - Click **Save**
+
+5. **Verify** by opening the login page:
+   ```
+   http://localhost:8080/realms/konnek/account
+   ```
+
+### Option 2: Docker
+
+1. **Mount the theme** as a volume in your `docker-compose.yml`:
+
+   ```yaml
+   services:
+     keycloak:
+       image: quay.io/keycloak/keycloak:24.0.4
+       command: start-dev
+       volumes:
+         - ./themes/konnek:/opt/keycloak/themes/konnek
+       environment:
+         - KEYCLOAK_ADMIN=admin
+         - KEYCLOAK_ADMIN_PASSWORD=admin
+       ports:
+         - "8080:8080"
+   ```
+
+2. **Start the container**:
+
+   ```bash
+   docker-compose up -d
+   ```
+
+3. **Configure the realm** (same as Step 3 above).
+
+### Option 3: Docker with Custom Image
+
+If you prefer to bake the theme into your Docker image:
+
+```dockerfile
+FROM quay.io/keycloak/keycloak:24.0.4
+COPY themes/konnek /opt/keycloak/themes/konnek
+```
+
+Build and run:
+```bash
+docker build -t konnek-keycloak .
+docker run -p 8080:8080 -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin konnek-keycloak start-dev
+```
+
+## Development
+
+### Asset version
+
+Keycloak's resource URL does not change when the theme's files do, so browsers keep the old CSS/JS. `template.ftl` appends `?v=${properties.assetVersion}`: bump `assetVersion` in `theme.properties` whenever `styles.css`, `login.js` or `img/logo.png` changes.
+
+Keycloak also keeps gzip copies of theme files in `/opt/keycloak/data/tmp/kc-gzip-cache`, which survive `docker compose restart keycloak`; browsers that accept gzip keep getting the old copy. After changing theme files, recreate the container: `docker compose up -d --force-recreate keycloak` (realm data lives in MySQL and is kept).
+
+### Disable Theme Caching
+
+During development, disable Keycloak's theme cache so changes are reflected immediately:
+
+**Standalone:**
+Add to `conf/keycloak.conf`:
+```properties
+spi-theme-static-max-age=-1
+spi-theme-cache-themes=false
+spi-theme-cache-templates=false
+```
+
+**Docker:**
+Add environment variables:
+```yaml
+environment:
+  - KC_SPI_THEME_STATIC_MAX_AGE=-1
+  - KC_SPI_THEME_CACHE_THEMES=false
+  - KC_SPI_THEME_CACHE_TEMPLATES=false
+```
+
+### Customization
+
+- **Colors**: Edit `resources/css/styles.css` — primary color is `#1f52d6` (Konnek blue)
+- **Logo**: Replace `resources/img/logo.png` with your own (recommended: 512x512px PNG)
+- **Translations**: Edit `messages/messages_vi.properties` and `messages/messages_en.properties`
+- **Templates**: Override any Keycloak login FreeMarker template by adding it to `templates/`
+
+## Languages
+
+- Vietnamese (vi) — default
+- English (en)
+
+To add more languages:
+1. Add the locale code to `theme.properties` (e.g., `locales=vi,en,ja`)
+2. Create `messages/messages_ja.properties` with translated strings

@@ -1,0 +1,159 @@
+{
+  "realm": "konnek",
+  "displayName": "Konnek",
+  "enabled": true,
+  "sslRequired": "none",
+  "loginTheme": "konnek",
+  "accountTheme": "konnek",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "vi",
+    "en"
+  ],
+  "defaultLocale": "vi",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": true,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 86400,
+  "ssoSessionMaxLifespan": 86400,
+  "roles": {
+    "realm": [
+      {
+        "name": "KONNEK_USER",
+        "description": "Konnek end user"
+      },
+      {
+        "name": "KONNEK_MODERATOR",
+        "description": "Konnek moderator"
+      },
+      {
+        "name": "KONNEK_ADMIN",
+        "description": "Konnek administrator (admin portal)"
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-konnek",
+    "description": "Roles every new Konnek user gets",
+    "composite": true,
+    "composites": {
+      "realm": [
+        "offline_access",
+        "uma_authorization",
+        "KONNEK_USER"
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "${KEYCLOAK_CLIENT_ID:konnek}",
+      "name": "Konnek backend (BFF)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "${KONNEK_WEB_URL:http://localhost:8088}/*",
+        "http://localhost:8086/*",
+        "http://localhost:5173/*",
+        "http://localhost:5174/*"
+      ],
+      "webOrigins": [
+        "${KONNEK_WEB_URL:http://localhost:8088}",
+        "http://localhost:8086",
+        "http://localhost:5173",
+        "http://localhost:5174"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "${KONNEK_WEB_URL:http://localhost:8088}/*##http://localhost:8086/*##http://localhost:5173/*##http://localhost:5174/*",
+        "pkce.code.challenge.method": ""
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Konnek",
+      "lastName": "Admin",
+      "email": "admin@konnek.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KONNEK_SEED_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-konnek",
+        "KONNEK_ADMIN"
+      ]
+    },
+    {
+      "username": "alice",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Nguyen",
+      "email": "alice@konnek.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KONNEK_SEED_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-konnek"
+      ]
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Tran",
+      "email": "bob@konnek.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KONNEK_SEED_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-konnek",
+        "KONNEK_MODERATOR"
+      ]
+    }
+  ],
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "permanentLockout": false
+}
