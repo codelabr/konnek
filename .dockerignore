@@ -1,0 +1,16 @@
+# Build context for docker/web/Dockerfile (repo root). Only chatclient/, frontend/ and docker/web/ are needed.
+**/node_modules
+**/dist
+**/.env
+**/.env.local
+backend/
+chatclient/e2e/
+docker/keycloak/
+docker/production/
+.backup/
+.claude/
+.vscode/
+.handoff/
+.memory/
+.planning/
+**/*.log
