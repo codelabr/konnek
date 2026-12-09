@@ -77,7 +77,8 @@ test.describe('chat', () => {
 
 test.describe('security', () => {
   test('API rejects requests without a session', async ({ playwright, baseURL }) => {
-    const anonymous = await playwright.request.newContext({ baseURL });
+    // An empty storageState: a new request context otherwise inherits the project's (the logged-in session)
+    const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
     const response = await anonymous.get('/api/rooms');
     expect([401, 302]).toContain(response.status());
     await anonymous.dispose();
