@@ -3,10 +3,11 @@
   "extends": ["config:recommended", ":semanticCommits", ":timezone(Asia/Ho_Chi_Minh)"],
   "schedule": ["before 6am on monday"],
   "labels": ["dependencies"],
+  "constraints": { "npm": "^11.0.0" },
   "vulnerabilityAlerts": { "enabled": true, "schedule": ["at any time"], "labels": ["security"] },
   "packageRules": [
     {
-      "description": "Group non-major updates per project to keep the PR count low",
+      "description": "Group all non-major updates into one PR to keep the PR count low",
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "non-major dependencies"
     },
