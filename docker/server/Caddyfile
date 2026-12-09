@@ -1,0 +1,50 @@
+# Edge proxy of docker/server/compose.yml: TLS with automatic Let's Encrypt certificates for the three hostnames.
+# Domains and the ACME e-mail come from the container's environment (set in .env).
+{
+	email {$ACME_EMAIL}
+}
+
+(common) {
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	# Caddy adds X-Forwarded-For/-Proto/-Host itself and ignores client-sent values
+	encode zstd gzip
+}
+
+# Chat client (/webchat/), admin portal (/), /api, /ws, /tiles/, /chat-media/: all served by the web container
+{$KONNEK_DOMAIN} {
+	import common
+	header Permissions-Policy "camera=(self), microphone=(self), display-capture=(self), geolocation=(self), payment=(), usb=()"
+	reverse_proxy web:8080
+}
+
+# Keycloak: only the paths browsers need are public (Keycloak's reverse proxy guidance). The admin console and
+# admin REST API (/admin) and the master realm (/realms/master: the admin console's own sign-in) answer only to
+# KEYCLOAK_ADMIN_ALLOWED_IPS; /, /health and /metrics are not served.
+{$AUTH_DOMAIN} {
+	import common
+
+	@admin path /admin /admin/* /realms/master /realms/master/*
+	handle @admin {
+		@admin_allowed remote_ip {$KEYCLOAK_ADMIN_ALLOWED_IPS}
+		handle @admin_allowed {
+			reverse_proxy keycloak:8180
+		}
+		respond 403
+	}
+
+	# Realm konnek (login pages, account console, token endpoints) and static resources
+	@public path /realms/* /resources/* /js/* /robots.txt
+	handle @public {
+		reverse_proxy keycloak:8180
+	}
+
+	handle {
+		respond 404
+	}
+}
+
+# LiveKit signaling (WebSocket); call media uses UDP 40000-40100 / TCP 7881 directly
+{$LIVE_DOMAIN} {
+	import common
+	reverse_proxy livekit:7880
+}

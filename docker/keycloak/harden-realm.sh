@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Hardens the "konnek" realm of a running Keycloak (idempotent; safe to run again).
-#   - Password policy and brute-force lockout
+#   - Password policy and brute-force lockout (lockout also for the master realm, home of the Keycloak admin)
 #   - MFA: users with the realm role KONNEK_ADMIN must use an OTP (they set it up at their next login);
 #     everyone else keeps the default behaviour (OTP only if they configured one themselves)
 #
@@ -23,6 +23,12 @@ ADMIN_ROLE=KONNEK_ADMIN
 echo "== Password policy and brute-force protection"
 "$KC" update "realms/$REALM" \
   -s 'passwordPolicy=length(12) and upperCase(1) and lowerCase(1) and digits(1) and notUsername(undefined) and passwordHistory(3)' \
+  -s bruteForceProtected=true -s failureFactor=5 -s waitIncrementSeconds=60 -s maxFailureWaitSeconds=900 \
+  -s maxDeltaTimeSeconds=43200 -s permanentLockout=false
+
+# The master realm holds the Keycloak administrator, who controls every realm: same lockout there
+echo "== Brute-force protection for the master realm"
+"$KC" update realms/master \
   -s bruteForceProtected=true -s failureFactor=5 -s waitIncrementSeconds=60 -s maxFailureWaitSeconds=900 \
   -s maxDeltaTimeSeconds=43200 -s permanentLockout=false
 
@@ -86,6 +92,46 @@ fi
 
 echo "== Binding $FLOW as the browser flow"
 "$KC" update "realms/$REALM" -s "browserFlow=$FLOW"
+
+# --- Optional settings for a server deployment (docker/server/compose.yml sets them; unset = left as they are) ---
+
+# REALM_SSL_REQUIRED: none | external | all (the import file uses none, for the plain-HTTP local stack)
+if [ -n "${REALM_SSL_REQUIRED:-}" ]; then
+  echo "== Require SSL: $REALM_SSL_REQUIRED"
+  "$KC" update "realms/$REALM" -s "sslRequired=$REALM_SSL_REQUIRED"
+fi
+
+# REALM_REGISTRATION_ALLOWED: true | false (self-registration; new users get KONNEK_USER)
+if [ -n "${REALM_REGISTRATION_ALLOWED:-}" ]; then
+  echo "== Self-registration allowed: $REALM_REGISTRATION_ALLOWED"
+  "$KC" update "realms/$REALM" -s "registrationAllowed=$REALM_REGISTRATION_ALLOWED"
+fi
+
+# KONNEK_WEB_URL: the only origin of the BFF client's redirect URIs, web origins and post-logout redirect URIs
+# (replaces the localhost entries of the import file; also applies a changed domain to an existing realm)
+if [ -n "${KONNEK_WEB_URL:-}" ]; then
+  web_url=${KONNEK_WEB_URL%/}
+  client_id=$("$KC" get clients -r "$REALM" -q "clientId=${KEYCLOAK_CLIENT_ID:-konnek}" --fields id --format csv --noquotes \
+    | head -n 1)
+  if [ -n "$client_id" ]; then
+    echo "== Client ${KEYCLOAK_CLIENT_ID:-konnek}: redirect URIs and web origins limited to $web_url"
+    "$KC" update "clients/$client_id" -r "$REALM" \
+      -s "redirectUris=[\"$web_url/*\"]" -s "webOrigins=[\"$web_url\"]" \
+      -s "attributes.\"post.logout.redirect.uris\"=$web_url/*"
+  fi
+fi
+
+# DISABLE_DEMO_USERS=true: disables the seed users alice and bob (admin stays: it is the first administrator)
+if [ "${DISABLE_DEMO_USERS:-}" = "true" ]; then
+  for demo_user in alice bob; do
+    user_id=$("$KC" get users -r "$REALM" -q "username=$demo_user" -q exact=true --fields id --format csv --noquotes \
+      | head -n 1)
+    if [ -n "$user_id" ]; then
+      echo "== Disabling demo user $demo_user"
+      "$KC" update "users/$user_id" -r "$REALM" -s enabled=false
+    fi
+  done
+fi
 
 echo "== Done. Summary:"
 "$KC" get "realms/$REALM" --fields passwordPolicy,bruteForceProtected,failureFactor,browserFlow
