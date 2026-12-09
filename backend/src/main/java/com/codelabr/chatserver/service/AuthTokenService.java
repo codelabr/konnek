@@ -1,7 +1,5 @@
 package com.codelabr.chatserver.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.codelabr.chatserver.config.AuthProperties;
 import com.codelabr.chatserver.security.DataEncryptor;
 import jakarta.servlet.http.Cookie;
@@ -16,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.ByteArrayOutputStream;
 import java.net.URLEncoder;
@@ -37,7 +37,7 @@ public class AuthTokenService {
     private final AuthProperties authProperties;
     private final ClientRegistrationRepository clientRegistrationRepository;
     private final RestTemplate restTemplate;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final JsonMapper jsonMapper = new JsonMapper();
     private final DataEncryptor dataEncryptor;
 
     // v1.<data> = key-less format (DATA_ENCRYPTION_LEGACY_KEY_ID); v2.<keyId>.<data> = versioned key
@@ -240,7 +240,7 @@ public class AuthTokenService {
      */
     public void setTokenCookie(HttpServletResponse response, TokenData tokenData) {
         try {
-            String tokenJson = objectMapper.writeValueAsString(tokenData);
+            String tokenJson = jsonMapper.writeValueAsString(tokenData);
             String encodedToken = encodeCookieValue(tokenJson);
 
             Cookie cookie = new Cookie(authProperties.getCookie().getName(), encodedToken);
@@ -258,7 +258,7 @@ public class AuthTokenService {
                     authProperties.getCookie().isSecure() ? "; Secure" : "");
 
             response.setHeader("Set-Cookie", cookieHeader);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Failed to serialize token data", e);
             throw new RuntimeException("Failed to set token cookie");
         }
@@ -278,7 +278,7 @@ public class AuthTokenService {
                 .flatMap(cookie -> {
                     try {
                         String decoded = decodeCookieValue(cookie.getValue());
-                        TokenData tokenData = objectMapper.readValue(decoded, TokenData.class);
+                        TokenData tokenData = jsonMapper.readValue(decoded, TokenData.class);
                         return Optional.of(tokenData);
                     } catch (Exception e) {
                         log.warn("Failed to parse token cookie: {}", e.getMessage());

@@ -1,6 +1,6 @@
 # Konnek Backend
 
-Spring Boot 3.5 / Java 25 (virtual threads), package `com.codelabr.chatserver`, port 8086 (REST under `/api`, STOMP at `/ws`). MySQL + Flyway, Redis, RabbitMQ (STOMP relay + jobs), Keycloak OAuth2, S3 (SeaweedFS), Meilisearch, LiveKit. Clients are web only: no Socket.IO, Expo/FCM push or other mobile-only code.
+Spring Boot 4.0 / Java 25 (virtual threads), package `com.codelabr.chatserver`, port 8086 (REST under `/api`, STOMP at `/ws`). MySQL + Flyway, Redis, RabbitMQ (STOMP relay + jobs), Keycloak OAuth2, S3 (SeaweedFS), Meilisearch, LiveKit. Clients are web only: no Socket.IO, Expo/FCM push or other mobile-only code.
 
 ## Build and test
 
@@ -31,6 +31,7 @@ Spring Boot 3.5 / Java 25 (virtual threads), package `com.codelabr.chatserver`, 
 - Controllers: `@AuthenticationPrincipal Jwt jwt` → `jwt.getSubject()` (never cast `Authentication`); create → `201` with body, delete → `204`, get → `200`; URLs `/api/{plural}`.
 - Services: `@Transactional` on writes, `readOnly = true` on reads; constructor injection; business errors are `ChatException` subclasses (`ResourceNotFoundException` 404, `BadRequestException` 400, `AccessDeniedException` 403, `ConflictException` 409, `BusinessRuleException` 422), rendered by `GlobalExceptionHandler` as `{ error, message, timestamp, details }`.
 - Repositories: native SQL for complex search; optional params as `(:param IS NULL OR column = :param)`; escape LIKE input with `QueryUtils.escapeLikeWildcards()`. Never load whole tables for stats (`findAll()`); use aggregate queries.
+- JSON: Jackson 3 (`tools.jackson.*`; inject Spring's `JsonMapper`, exceptions are the unchecked `JacksonException`), with `spring.jackson.use-jackson2-defaults` so the wire format matches Jackson 2. Annotations stay `com.fasterxml.jackson.annotation.*`. Jackson 2 is on the classpath only for libraries (e.g. swagger-core); never use `com.fasterxml.jackson.databind` in our code.
 - Logging: `@Slf4j`, `[Component] Action: context`.
 
 ## Messages and read state

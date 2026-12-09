@@ -1,6 +1,5 @@
 package com.codelabr.chatserver.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.codelabr.chatserver.exception.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -13,6 +12,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -22,7 +22,7 @@ import java.time.Instant;
 public class RateLimitInterceptor implements HandlerInterceptor {
 
     private final RateLimiter rateLimiter;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
@@ -57,7 +57,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
                     .timestamp(Instant.now())
                     .build();
 
-            objectMapper.writeValue(response.getWriter(), errorResponse);
+            jsonMapper.writeValue(response.getWriter(), errorResponse);
             return false;
         }
 

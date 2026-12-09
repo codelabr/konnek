@@ -1,10 +1,10 @@
 package com.codelabr.chatserver.service;
 
 import com.codelabr.chatserver.exception.BadRequestException;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -28,7 +28,7 @@ public class MessageContentValidator {
     static final int MAX_UTF8_BYTES_PER_CHAR = 4;
 
     private final SettingsService settingsService;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
     public void validateContent(Map<String, Object> content) {
         if (content == null) {
@@ -72,8 +72,8 @@ public class MessageContentValidator {
 
     private long serializedSize(Map<String, Object> content) {
         try {
-            return objectMapper.writeValueAsString(content).getBytes(StandardCharsets.UTF_8).length;
-        } catch (JsonProcessingException e) {
+            return jsonMapper.writeValueAsString(content).getBytes(StandardCharsets.UTF_8).length;
+        } catch (JacksonException e) {
             throw new BadRequestException("INVALID_MESSAGE_CONTENT", "Message content is not valid JSON");
         }
     }

@@ -6,7 +6,7 @@ Enterprise platform for internal communication and business operations; chat is 
 
 | Path | What | Conventions |
 |---|---|---|
-| `backend/` | Spring Boot 3.5 / Java 25 API + STOMP (`com.codelabr.chatserver`) | [backend/CLAUDE.md](backend/CLAUDE.md) |
+| `backend/` | Spring Boot 4.0 / Java 25 API + STOMP (`com.codelabr.chatserver`) | [backend/CLAUDE.md](backend/CLAUDE.md) |
 | `chatclient/` | End-user web chat, served at `/webchat/` (React 19 + Vite); Playwright end-to-end tests against the running stack in `chatclient/e2e/` | [chatclient/CLAUDE.md](chatclient/CLAUDE.md) |
 | `frontend/` | Admin portal, served at `/` (React 19 + Vite) | [frontend/CLAUDE.md](frontend/CLAUDE.md) |
 | `docker/` + `docker-compose.yml` | Full local stack (MySQL, Redis, SeaweedFS, RabbitMQ, Meilisearch, Keycloak, LiveKit, backend, nginx + both SPAs; profile `scale` = multi-node). Also: the Konnek login theme (`docker/keycloak/themes/konnek`) and the nginx config for a Linux server (`docker/production/nginx.conf`) | [docker/README.md](docker/README.md), [docker/keycloak/README.md](docker/keycloak/README.md) |
