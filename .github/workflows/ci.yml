@@ -90,7 +90,7 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       # Java dependencies (pom.xml), misconfigurations and committed secrets
       - name: Trivy filesystem scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@915b19bbe73b92a6cf82a1bc12b087c9a19a5fe2 # v0.28.0
         with:
           scan-type: fs
           scan-ref: .
@@ -110,14 +110,14 @@ jobs:
       - name: Build web image
         run: docker build -t konnek-web:ci -f docker/web/Dockerfile .
       - name: Scan backend image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@915b19bbe73b92a6cf82a1bc12b087c9a19a5fe2 # v0.28.0
         with:
           image-ref: konnek-backend:ci
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
       - name: Scan web image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@915b19bbe73b92a6cf82a1bc12b087c9a19a5fe2 # v0.28.0
         with:
           image-ref: konnek-web:ci
           severity: HIGH,CRITICAL
