@@ -18,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -67,11 +69,15 @@ class CallConnectedConcurrencyTest extends AbstractMySqlRepositoryTest {
             return user;
         });
 
-        CompletableFuture<Void> a = CompletableFuture.runAsync(
-                () -> callService.markCallConnectedByKeycloakId("kc-conc-caller", callId));
-        CompletableFuture<Void> b = CompletableFuture.runAsync(
-                () -> callService.markCallConnectedByKeycloakId("kc-conc-callee", callId));
-        CompletableFuture.allOf(a, b).get(30, TimeUnit.SECONDS);
+        // Two dedicated threads: the common pool has (CPUs - 1) threads, a single one on a 2-CPU CI runner,
+        // where the second request would never start and the first would wait at the barrier until it times out
+        try (ExecutorService twoThreads = Executors.newFixedThreadPool(2)) {
+            CompletableFuture<Void> a = CompletableFuture.runAsync(
+                    () -> callService.markCallConnectedByKeycloakId("kc-conc-caller", callId), twoThreads);
+            CompletableFuture<Void> b = CompletableFuture.runAsync(
+                    () -> callService.markCallConnectedByKeycloakId("kc-conc-callee", callId), twoThreads);
+            CompletableFuture.allOf(a, b).get(30, TimeUnit.SECONDS);
+        }
 
         assertThat(jdbc.queryForObject("SELECT status FROM calls WHERE id = ?", String.class, callId))
                 .isEqualTo("ACTIVE");
