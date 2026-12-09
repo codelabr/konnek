@@ -8,6 +8,7 @@ import com.codelabr.chatserver.service.MessageService;
 import com.codelabr.chatserver.service.RoomMembershipService;
 import com.codelabr.chatserver.service.UserService;
 import com.codelabr.chatserver.support.AbstractMySqlRepositoryTest;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -30,6 +31,9 @@ import static org.mockito.Mockito.when;
  * Both sides of a call report "connected to LiveKit" at the same moment: exactly one of the two requests must
  * see both participants connected and move the call to ACTIVE; if each transaction saw only its own participant
  * row, the call would stay CONNECTING ("Establishing secure connection" on both screens).
+ *
+ * <p>Runs without the test transaction, so its rows are committed; {@link #deleteCommittedRows()} removes them,
+ * because the other repository tests share this MySQL container and count rooms and users.
  */
 @Import(CallService.class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -53,12 +57,26 @@ class CallConnectedConcurrencyTest extends AbstractMySqlRepositoryTest {
     @MockitoBean
     private SimpMessagingTemplate messagingTemplate;
 
+    private long caller;
+    private long callee;
+    private long room;
+    private long callId;
+
+    @AfterEach
+    void deleteCommittedRows() {
+        jdbc.update("DELETE FROM call_participants WHERE call_id = ?", callId);
+        jdbc.update("DELETE FROM calls WHERE id = ?", callId);
+        jdbc.update("DELETE FROM room_participants WHERE room_id = ?", room);
+        jdbc.update("DELETE FROM rooms WHERE id = ?", room);
+        jdbc.update("DELETE FROM users WHERE id IN (?, ?)", caller, callee);
+    }
+
     @Test
     void simultaneousConnectedReportsActivateTheCall() throws Exception {
-        long caller = insertUser("conc-caller");
-        long callee = insertUser("conc-callee");
-        long room = insertGroupRoom(caller, caller, callee);
-        long callId = insertConnectingCall(room, caller, callee);
+        caller = insertUser("conc-caller");
+        callee = insertUser("conc-callee");
+        room = insertGroupRoom(caller, caller, callee);
+        callId = insertConnectingCall(room, caller, callee);
 
         // Each request reads its user (that read opens the transaction's snapshot), then both continue together
         CyclicBarrier together = new CyclicBarrier(2);
