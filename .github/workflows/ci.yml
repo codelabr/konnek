@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main, develop]
+    tags: ['v*']   # releases: publish versioned images (job `images`)
   pull_request:
   workflow_dispatch:
   schedule:
@@ -99,16 +100,45 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
 
+  # Builds both images and scans them; on a push to main or a v* tag it then publishes them to GHCR
+  # (ghcr.io/<owner>/konnek-backend, ghcr.io/<owner>/konnek-web) for linux/amd64 and linux/arm64:
+  #   main     edge, sha-<short sha>
+  #   v1.2.3   1.2.3, 1.2, latest, sha-<short sha>
   images:
     name: Docker images build
     runs-on: ubuntu-latest
     needs: [backend, chatclient, admin-portal, security]
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+      BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/konnek-backend
+      WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/konnek-web
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        if: env.PUBLISH == 'true'
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # amd64 build loaded into the local daemon for the scans; the publish step below reuses its layer cache
       - name: Build backend image
-        run: docker build -t konnek-backend:ci backend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend
+          load: true
+          tags: konnek-backend:ci
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
       - name: Build web image
-        run: docker build -t konnek-web:ci -f docker/web/Dockerfile .
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/web/Dockerfile
+          load: true
+          tags: konnek-web:ci
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
       - name: Scan backend image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -123,6 +153,69 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
+
+      - name: Log in to GHCR
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Backend image tags
+        id: backend-meta
+        if: env.PUBLISH == 'true'
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.BACKEND_IMAGE }}
+          tags: |
+            type=edge,branch=main
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+          labels: |
+            org.opencontainers.image.title=Konnek backend
+            org.opencontainers.image.description=Konnek API, STOMP WebSocket and background jobs (Spring Boot, Java 25)
+      - name: Web image tags
+        id: web-meta
+        if: env.PUBLISH == 'true'
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.WEB_IMAGE }}
+          tags: |
+            type=edge,branch=main
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+          labels: |
+            org.opencontainers.image.title=Konnek web
+            org.opencontainers.image.description=Konnek chat client (/webchat/) and admin portal (/) behind nginx
+      - name: Publish backend image
+        if: env.PUBLISH == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.backend-meta.outputs.tags }}
+          labels: ${{ steps.backend-meta.outputs.labels }}
+          cache-from: |
+            type=gha,scope=backend
+            type=gha,scope=backend-multiarch
+          cache-to: type=gha,scope=backend-multiarch,mode=max
+      - name: Publish web image
+        if: env.PUBLISH == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/web/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.web-meta.outputs.tags }}
+          labels: ${{ steps.web-meta.outputs.labels }}
+          cache-from: |
+            type=gha,scope=web
+            type=gha,scope=web-multiarch
+          cache-to: type=gha,scope=web-multiarch,mode=max
 
   # End-to-end tests need the whole stack and a seed password, so they run on demand (Actions → CI → Run
   # workflow) and nightly, not on every push. Secrets: E2E_ENV (contents of a CI .env), E2E_PASSWORD.

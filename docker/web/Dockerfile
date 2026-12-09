@@ -5,7 +5,9 @@
 # Build (from repo root):  docker build -f docker/web/Dockerfile -t konnek-web:local .
 
 # ---- Chat client -------------------------------------------------------------
-FROM node:24-slim AS chatclient
+# Both SPA builds run on the build machine's own platform (their output is static files), so a multi-arch build
+# emulates only the nginx stage
+FROM --platform=$BUILDPLATFORM node:24-slim AS chatclient
 WORKDIR /app
 COPY chatclient/package.json chatclient/package-lock.json ./
 # @emoji-mart/react still declares a React <=18 peer dependency
@@ -17,7 +19,7 @@ ENV VITE_API_BASE_URL=${CHAT_API_BASE_URL}
 RUN npm run build
 
 # ---- Admin portal ------------------------------------------------------------
-FROM node:24-slim AS admin
+FROM --platform=$BUILDPLATFORM node:24-slim AS admin
 WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --legacy-peer-deps --no-audit --no-fund

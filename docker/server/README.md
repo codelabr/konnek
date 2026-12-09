@@ -6,7 +6,7 @@ The root `docker-compose.yml` is the local development stack (plain HTTP on `127
 
 ## Requirements
 
-- A Linux server with a public IP address, Docker Engine and Compose v2. At least 4 vCPU and 8 GB of RAM for a small company; disk for MySQL and attachments.
+- A Linux server (x86-64 or ARM64) with a public IP address, Docker Engine and Compose v2. At least 4 vCPU and 8 GB of RAM for a small company; disk for MySQL and attachments.
 - Three DNS names, each with an A (and optionally AAAA) record pointing at the server:
 
   | Variable | Example | Serves |
@@ -47,16 +47,16 @@ Set the three domains, `ACME_EMAIL` (Let's Encrypt notices) and every `CHANGE_ME
 | `DATA_ENCRYPTION_KEY` | AES-256 key for sensitive columns (SIP passwords): `openssl rand -base64 32`. Never change it in place, or the encrypted values become unreadable |
 | `MEILI_MASTER_KEY` | Meilisearch master key, at least 16 characters |
 | `REDIS_PASSWORD`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | Internal service credentials |
-| `KONNEK_BACKEND_IMAGE`, `KONNEK_WEB_IMAGE` | Optional: use prebuilt images instead of building from this repository |
+| `KONNEK_VERSION` | Tag of the Konnek images (see below): a release such as `0.1.0`, or `edge` for the latest build of `main` |
 
 ## Starting
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 docker compose ps
 ```
 
-The first start builds the backend and web images, creates the databases and imports the realm. Caddy starts last, once the web app is up, and requests the certificates; `keycloak-init` runs once and exits with code 0.
+The first start pulls the images, creates the databases and imports the realm. Caddy starts last, once the web app is up, and requests the certificates; `keycloak-init` runs once and exits with code 0.
 
 Then open `https://KONNEK_DOMAIN/` (admin portal) or `https://KONNEK_DOMAIN/webchat/` (chat) and sign in as `admin` with `KONNEK_SEED_PASSWORD`. Keycloak asks the administrator to enrol an authenticator app (OTP is mandatory for `KONNEK_ADMIN`). Change the password afterwards in "My account".
 
@@ -76,11 +76,22 @@ Konnek has no user-creation screen of its own: administrators create accounts an
 - **LiveKit** gets its whole configuration from `LIVEKIT_CONFIG` in `compose.yml` and finds the server's public IP via STUN (`use_external_ip`). There is no TURN server: participants on networks that block both UDP and port 7881 cannot join calls.
 - **Media files** are encrypted at rest by SeaweedFS and reach browsers through presigned URLs on `https://KONNEK_DOMAIN/chat-media/`.
 
+## Images
+
+CI (`.github/workflows/ci.yml`, job `images`) publishes the backend and web images for `linux/amd64` and `linux/arm64` after the tests and the image scans pass:
+
+| Image | Tags |
+|---|---|
+| `ghcr.io/codelabr/konnek-backend` | `X.Y.Z`, `X.Y` and `latest` for each release tag `vX.Y.Z`; `edge` for the latest commit on `main`; `sha-<commit>` for every published build |
+| `ghcr.io/codelabr/konnek-web` | the same tags |
+
+`KONNEK_VERSION` selects the tag of both images. Pin a release in production; `X.Y` follows that release's patch updates. To run your own changes, build the images from this repository instead: `docker compose up -d --build` (the built images get the same names locally).
+
 ## Common tasks
 
 ```bash
 docker compose logs -f backend          # follow a service's log
-docker compose up -d --build            # update after `git pull` (Flyway migrates the database at startup)
+docker compose pull && docker compose up -d   # update after changing KONNEK_VERSION (Flyway migrates the database at startup)
 docker compose run --rm keycloak-init   # re-apply the realm settings
 docker compose restart keycloak         # after changing the Keycloak theme
 ```
