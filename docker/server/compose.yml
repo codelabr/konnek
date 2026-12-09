@@ -3,7 +3,7 @@
 # =============================================================================
 #   cd docker/server
 #   cp .env.example .env        # domains, ACME e-mail and secrets (see the comments there)
-#   docker compose up -d --build
+#   docker compose up -d        # pulls the published images (KONNEK_VERSION); --build builds them from this repo
 #
 # Three public hostnames, all pointing (DNS A/AAAA records) at this server:
 #   KONNEK_DOMAIN   chat client at /webchat/, admin portal at /, /api, /ws
@@ -221,7 +221,9 @@ services:
       - "40000-40100:40000-40100/udp"
 
   backend:
-    image: ${KONNEK_BACKEND_IMAGE:-konnek-backend:local}
+    # Published by CI (.github/workflows/ci.yml, job images); `up --build` builds it from this repository instead
+    image: ghcr.io/codelabr/konnek-backend:${KONNEK_VERSION:-edge}
+    pull_policy: missing
     build:
       context: ../../backend
     restart: unless-stopped
@@ -285,7 +287,8 @@ services:
       start_period: 60s
 
   web:
-    image: ${KONNEK_WEB_IMAGE:-konnek-web:local}
+    image: ghcr.io/codelabr/konnek-web:${KONNEK_VERSION:-edge}
+    pull_policy: missing
     build:
       context: ../..
       dockerfile: docker/web/Dockerfile

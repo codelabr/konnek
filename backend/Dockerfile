@@ -3,7 +3,9 @@
 # The root docker-compose.yml builds and runs this image with all required env vars.
 
 # ---- Build stage -------------------------------------------------------------
-FROM maven:3.9-eclipse-temurin-25 AS build
+# Runs on the build machine's own platform: the jar is platform-independent (ffmpeg-platform bundles the native
+# FFmpeg of every OS/CPU), so a multi-arch build emulates only the runtime stage
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /src
 
 # Resolve dependencies first so source changes don't re-download them
@@ -18,8 +20,11 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package \
 # Debian/Ubuntu-based JRE (not Alpine): javacv's bundled FFmpeg needs glibc
 FROM eclipse-temurin:25-jre
 
-# curl is only for the compose/Kubernetes healthcheck (/actuator/health/readiness); the 25-jre image ships without it
+# curl is only for the compose/Kubernetes healthcheck (/actuator/health/readiness); the 25-jre image ships without it.
+# libva-drm2: the linux-arm64 FFmpeg of ffmpeg-platform links against it (the linux-x86_64 build does not)
+ARG TARGETARCH
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && if [ "$TARGETARCH" = "arm64" ]; then apt-get install -y --no-install-recommends libva-drm2; fi \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --system konnek && useradd --system --gid konnek --home /app konnek \

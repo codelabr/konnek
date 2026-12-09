@@ -128,7 +128,7 @@ docker compose --profile scale up -d
 
 Ports, services, environment variables and troubleshooting are covered in [docker/README.md](docker/README.md).
 
-To run Konnek on a server with your own domain and HTTPS (Caddy with Let's Encrypt), see [docker/server/README.md](docker/server/README.md).
+To run Konnek on a server with your own domain and HTTPS (Caddy with Let's Encrypt), using the published images `ghcr.io/codelabr/konnek-backend` and `ghcr.io/codelabr/konnek-web` (amd64 and arm64), see [docker/server/README.md](docker/server/README.md).
 
 ## Repository layout
 
