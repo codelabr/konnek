@@ -1,6 +1,6 @@
 # Running Konnek on Docker Desktop
 
-The root `docker-compose.yml` brings up the whole Konnek system on one machine: the backend, the two web apps (chat and admin portal) behind one nginx, a dedicated Keycloak with the Konnek theme, and every infrastructure service. This stack is for development and demos on a personal machine; deployment to a Linux server is covered in `docs/deployment.md` (local, not in git).
+The root `docker-compose.yml` brings up the whole Konnek system on one machine: the backend, the two web apps (chat and admin portal) behind one nginx, a dedicated Keycloak with the Konnek theme, and every infrastructure service. This stack is for development and demos on a personal machine; to run Konnek on a server with your own domain and HTTPS, use [docker/server/](server/README.md).
 
 ## Requirements
 
@@ -203,4 +203,5 @@ docker compose start storage
 
 - Backend testing (JDK 25 in Docker, Testcontainers): [backend/CLAUDE.md](../backend/CLAUDE.md).
 - Playwright E2E tests run against this Docker stack: `chatclient/e2e/playwright.config.ts`, which needs `E2E_USERNAME` / `E2E_PASSWORD` of a seed user.
-- Production deployment: `docs/deployment.md` (local, not in git) and `docker/production/nginx.conf`.
+- Server deployment with Docker Compose, Caddy and HTTPS: [docker/server/README.md](server/README.md).
+- Deployment without containers for the apps (systemd, host nginx): `docs/deployment.md` (local, not in git) and `docker/production/nginx.conf`.

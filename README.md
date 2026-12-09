@@ -128,6 +128,8 @@ docker compose --profile scale up -d
 
 Ports, services, environment variables and troubleshooting are covered in [docker/README.md](docker/README.md).
 
+To run Konnek on a server with your own domain and HTTPS (Caddy with Let's Encrypt), see [docker/server/README.md](docker/server/README.md).
+
 ## Repository layout
 
 | Directory | Contents |
@@ -135,7 +137,7 @@ Ports, services, environment variables and troubleshooting are covered in [docke
 | [`backend/`](backend/) | REST API, STOMP WebSocket, login BFF and background jobs (`com.codelabr.chatserver`) |
 | [`chatclient/`](chatclient/) | End-user chat app served at `/webchat/`; Playwright end-to-end tests in `chatclient/e2e/` |
 | [`frontend/`](frontend/) | Admin portal served at `/` |
-| [`docker/`](docker/) | Dockerfiles and configuration for the local stack, the Keycloak login theme ([docker/keycloak/README.md](docker/keycloak/README.md)) and the nginx config for a Linux server |
+| [`docker/`](docker/) | Dockerfiles and configuration for the local stack, the single-server stack ([docker/server/](docker/server/README.md)), the Keycloak login theme ([docker/keycloak/README.md](docker/keycloak/README.md)) and the nginx config for a Linux server |
 
 ## Development
 

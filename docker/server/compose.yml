@@ -1,0 +1,307 @@
+# =============================================================================
+# Konnek — single-server deployment with Docker Compose
+# =============================================================================
+#   cd docker/server
+#   cp .env.example .env        # domains, ACME e-mail and secrets (see the comments there)
+#   docker compose up -d --build
+#
+# Three public hostnames, all pointing (DNS A/AAAA records) at this server:
+#   KONNEK_DOMAIN   chat client at /webchat/, admin portal at /, /api, /ws
+#   AUTH_DOMAIN     Keycloak (login pages, token endpoints)
+#   LIVE_DOMAIN     LiveKit signaling (call media goes over UDP straight to this server)
+#
+# Caddy terminates TLS with Let's Encrypt certificates it obtains and renews itself. Public ports: 80 and 443
+# (Caddy), 7881/tcp and 40000-40100/udp (LiveKit media). Everything else stays inside the Docker network.
+# Full guide: docker/server/README.md. The root docker-compose.yml is the local development stack.
+# =============================================================================
+
+name: konnek-server
+
+x-keycloak-url: &keycloak_url https://${AUTH_DOMAIN:?set AUTH_DOMAIN in .env}
+x-web-url: &web_url https://${KONNEK_DOMAIN:?set KONNEK_DOMAIN in .env}
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    environment:
+      KONNEK_DOMAIN: ${KONNEK_DOMAIN}
+      AUTH_DOMAIN: ${AUTH_DOMAIN}
+      LIVE_DOMAIN: ${LIVE_DOMAIN:?set LIVE_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_started
+      keycloak:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: chatdb
+      MYSQL_USER: ${DB_USERNAME:-konnek}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      KEYCLOAK_DB_USER: ${KEYCLOAK_DB_USER:-keycloak}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD in .env}
+      TZ: UTC
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ../mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # S3-compatible object storage; browsers reach it only through the web container (/chat-media/, presigned URLs)
+  storage:
+    image: chrislusf/seaweedfs:4.51
+    restart: unless-stopped
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-filer.encryptVolumeData", "-s3.encryptVolumeData"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+    volumes:
+      - storage_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  rabbitmq:
+    image: rabbitmq:4.1.4-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?set RABBITMQ_USER in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in .env}
+    volumes:
+      - ../rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.13.3
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?set MEILI_MASTER_KEY in .env}
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - meili_data:/meili_data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:7700/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.4
+    restart: unless-stopped
+    command: ["start", "--import-realm"]
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      KC_DB: mysql
+      KC_DB_URL: jdbc:mysql://mysql:3306/keycloak?allowPublicKeyRetrieval=true&useSSL=false
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER:-keycloak}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      # TLS ends at Caddy, which forwards plain HTTP with X-Forwarded-* headers
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: "8180"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME_URL: *keycloak_url
+      KC_HOSTNAME_ADMIN_URL: *keycloak_url
+      # The backend calls the token, userinfo and JWK endpoints directly at http://keycloak:8180
+      KC_HOSTNAME_STRICT_BACKCHANNEL: "false"
+      KC_CACHE: local
+      KC_HEALTH_ENABLED: "true"
+      # Substituted into the realm import on the first start (see docker/keycloak/README.md)
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-konnek}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?set KEYCLOAK_CLIENT_SECRET in .env}
+      KONNEK_WEB_URL: *web_url
+      KONNEK_SEED_PASSWORD: ${KONNEK_SEED_PASSWORD:?set KONNEK_SEED_PASSWORD in .env}
+    volumes:
+      - ../keycloak/themes/konnek:/opt/keycloak/themes/konnek:ro
+      - ../keycloak/import:/opt/keycloak/data/import:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8180 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  # One-shot after every `up`: password policy, brute-force lockout, mandatory OTP for KONNEK_ADMIN, plus the
+  # server settings below (HTTPS required, self-registration, client URLs, demo users). Idempotent.
+  keycloak-init:
+    image: quay.io/keycloak/keycloak:24.0.4
+    restart: "no"
+    entrypoint: ["bash", "/harden-realm.sh"]
+    environment:
+      KC_SERVER: http://keycloak:8180
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-konnek}
+      KONNEK_WEB_URL: *web_url
+      REALM_SSL_REQUIRED: external
+      REALM_REGISTRATION_ALLOWED: ${REGISTRATION_ALLOWED:-false}
+      DISABLE_DEMO_USERS: "true"
+    volumes:
+      - ../keycloak/harden-realm.sh:/harden-realm.sh:ro
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
+  livekit:
+    image: livekit/livekit-server:v1.9.11
+    restart: unless-stopped
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-konnek}: ${LIVEKIT_API_SECRET:?set LIVEKIT_API_SECRET in .env}"
+      # The whole configuration, so the webhook key follows LIVEKIT_API_KEY (a YAML file has no env substitution).
+      # use_external_ip: LiveKit finds the server's public IP via STUN and advertises it to browsers.
+      LIVEKIT_CONFIG: |
+        port: 7880
+        bind_addresses:
+          - 0.0.0.0
+        rtc:
+          tcp_port: 7881
+          port_range_start: 40000
+          port_range_end: 40100
+          use_external_ip: true
+        room:
+          max_participants: 100
+          empty_timeout: 300
+          departure_timeout: 10
+        webhook:
+          api_key: ${LIVEKIT_API_KEY:-konnek}
+          urls:
+            - http://backend:8086/api/livekit/webhook
+        logging:
+          level: info
+    ports:
+      - "7881:7881"
+      - "40000-40100:40000-40100/udp"
+
+  backend:
+    image: ${KONNEK_BACKEND_IMAGE:-konnek-backend:local}
+    build:
+      context: ../../backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: mysql
+      DB_NAME: chatdb
+      DB_USERNAME: ${DB_USERNAME:-konnek}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      # Browser-facing Keycloak (token issuer) and the direct internal address for backchannel calls
+      KEYCLOAK_URL: *keycloak_url
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8180
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-konnek}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-konnek}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+      LIVEKIT_WS_URL: wss://${LIVE_DOMAIN}
+      S3_ENDPOINT: http://storage:8333
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET_NAME: chat-media
+      S3_REGION: us-east-1
+      # Presigned media URLs: browsers fetch /chat-media/ on the web origin, which proxies to storage
+      S3_PUBLIC_ENDPOINT: *web_url
+      FRONTEND_URL: https://${KONNEK_DOMAIN}/webchat/
+      CORS_ALLOWEDORIGINS: *web_url
+      WEBSOCKET_ALLOWED_ORIGINS: *web_url
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?set DATA_ENCRYPTION_KEY in .env}
+      SERVER_ADDRESS: 0.0.0.0
+      MEILI_URL: http://meilisearch:7700
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      STOMP_RELAY_HOST: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_HEALTH_ENABLED: "true"
+      MEDIA_EXTRACTION_MODE: queue
+      KONNEK_ROLES: api,worker
+    volumes:
+      - backend_logs:/app/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8086/actuator/health/readiness > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  web:
+    image: ${KONNEK_WEB_IMAGE:-konnek-web:local}
+    build:
+      context: ../..
+      dockerfile: docker/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      KEYCLOAK_URL: *keycloak_url
+      KEYCLOAK_REALM: konnek
+      LIVEKIT_URL: https://${LIVE_DOMAIN}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:
+  mysql_data:
+  redis_data:
+  storage_data:
+  rabbitmq_data:
+  meili_data:
+  backend_logs:

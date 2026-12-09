@@ -1,5 +1,7 @@
 # Konnek web: end-user chat client (/webchat/) + admin portal (/) behind one nginx origin.
 # nginx also proxies /api and /ws to the backend, so the KONNEK_SESSION cookie stays same-origin.
+# The same image runs on any domain: deployment-specific URLs are env vars read at container start (see the
+# ENV block at the end).
 # Build (from repo root):  docker build -f docker/web/Dockerfile -t konnek-web:local .
 
 # ---- Chat client -------------------------------------------------------------
@@ -23,11 +25,7 @@ COPY frontend/ ./
 # Empty = same origin (this nginx proxies /api), the default; set only if the API lives on another origin
 ARG ADMIN_API_BASE_URL=
 ENV VITE_API_BASE_URL=${ADMIN_API_BASE_URL}
-# Keycloak links ("My account", "Manage in Keycloak"); env vars override .env.production in Vite
-ARG ADMIN_KEYCLOAK_URL=http://keycloak.localhost:8180
-ARG ADMIN_KEYCLOAK_REALM=konnek
-ENV VITE_KEYCLOAK_URL=${ADMIN_KEYCLOAK_URL} \
-    VITE_KEYCLOAK_REALM=${ADMIN_KEYCLOAK_REALM}
+# The Keycloak URL and realm are not built in: nginx serves them as /config.js at runtime
 RUN npm run build
 
 # ---- nginx -------------------------------------------------------------------
@@ -37,9 +35,17 @@ FROM nginxinc/nginx-unprivileged:1.31-alpine
 # Pick up Alpine security fixes released after the base image was built
 USER root
 RUN apk upgrade --no-cache
-COPY docker/web/nginx.conf /etc/nginx/conf.d/default.conf
+# Rendered into /etc/nginx/conf.d/default.conf at container start, with the env vars below filled in
+COPY docker/web/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=admin /app/dist /usr/share/nginx/html/admin
 COPY --from=chatclient /app/dist /usr/share/nginx/html/webchat
 # Back to the base image's nginx user (uid 101)
 USER 101
+# Runtime settings; the defaults match the local Docker stack (docker-compose.yml)
+#   KEYCLOAK_URL    browser-facing Keycloak: the admin portal's "My account" / "Manage in Keycloak" links
+#   KEYCLOAK_REALM  realm of those links
+#   LIVEKIT_URL     LiveKit's http(s) origin, allowed in the CSP connect-src (ws: and wss: are always allowed)
+ENV KEYCLOAK_URL=http://keycloak.localhost:8180 \
+    KEYCLOAK_REALM=konnek \
+    LIVEKIT_URL=http://livekit.localhost:7880
 EXPOSE 8080

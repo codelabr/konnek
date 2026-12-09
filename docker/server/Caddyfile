@@ -1,0 +1,30 @@
+# Edge proxy of docker/server/compose.yml: TLS with automatic Let's Encrypt certificates for the three hostnames.
+# Domains and the ACME e-mail come from the container's environment (set in .env).
+{
+	email {$ACME_EMAIL}
+}
+
+(common) {
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	# Caddy adds X-Forwarded-For/-Proto/-Host itself and ignores client-sent values
+	encode zstd gzip
+}
+
+# Chat client (/webchat/), admin portal (/), /api, /ws, /tiles/, /chat-media/: all served by the web container
+{$KONNEK_DOMAIN} {
+	import common
+	header Permissions-Policy "camera=(self), microphone=(self), display-capture=(self), geolocation=(self), payment=(), usb=()"
+	reverse_proxy web:8080
+}
+
+# Keycloak: login pages, account console, token endpoints
+{$AUTH_DOMAIN} {
+	import common
+	reverse_proxy keycloak:8180
+}
+
+# LiveKit signaling (WebSocket); call media uses UDP 40000-40100 / TCP 7881 directly
+{$LIVE_DOMAIN} {
+	import common
+	reverse_proxy livekit:7880
+}
