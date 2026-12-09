@@ -4,7 +4,7 @@ End-user chat SPA at `/webchat/` (Vite base): React 19, TypeScript, Tailwind CSS
 
 ## Build and check
 
-- `npm run build` and `npm run lint` (0 errors; only the known `exhaustive-deps` warning backlog may remain). Install with `npm ci --legacy-peer-deps` (`@emoji-mart/react` declares a React ≤18 peer).
+- `npm run build` and `npm run lint` (0 errors; only the known `exhaustive-deps` warning backlog may remain). Install with `npm ci`: `.npmrc` sets `legacy-peer-deps` because `@emoji-mart/react` declares a React ≤18 peer.
 - Dev server: Vite on 5173, proxies `/api` to `http://localhost:8086`.
 - End-to-end tests: `e2e/` (own Playwright project, runs against the Docker stack; needs `E2E_USERNAME` / `E2E_PASSWORD` of a seed user). They rely on `data-testid="message-input"`, `"file-input"`, `"image-input"`, `[data-message-id]` on bubbles and `[data-index]` rows in the room list: keep them when refactoring; prefer roles/test ids over translated text.
 
