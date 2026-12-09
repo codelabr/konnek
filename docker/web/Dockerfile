@@ -31,8 +31,15 @@ ENV VITE_KEYCLOAK_URL=${ADMIN_KEYCLOAK_URL} \
 RUN npm run build
 
 # ---- nginx -------------------------------------------------------------------
-FROM nginx:1.27-alpine
+# Unprivileged variant: runs as uid 101 and listens on 8080 (ports below 1024 need root). Mainline: nginx
+# recommends it for general use, and it gets security fixes first
+FROM nginxinc/nginx-unprivileged:1.31-alpine
+# Pick up Alpine security fixes released after the base image was built
+USER root
+RUN apk upgrade --no-cache
 COPY docker/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=admin /app/dist /usr/share/nginx/html/admin
 COPY --from=chatclient /app/dist /usr/share/nginx/html/webchat
-EXPOSE 80
+# Back to the base image's nginx user (uid 101)
+USER 101
+EXPOSE 8080
