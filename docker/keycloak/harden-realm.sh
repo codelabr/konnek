@@ -48,8 +48,11 @@ add_role_condition() { # flow, config alias, negate
 }
 
 # The image has no awk; ids are taken with grep/cut from CSV output. (Execution display names never contain commas.)
+# Empty if the flow does not exist, as in a new realm: grep finds nothing there, which must not end the script
+# (set -e with pipefail)
 flow_id() {
-  "$KC" get authentication/flows -r "$REALM" --fields id,alias --format csv --noquotes | grep -E ",$1\$" | head -n 1 | cut -d, -f1
+  "$KC" get authentication/flows -r "$REALM" --fields id,alias --format csv --noquotes \
+    | { grep -E ",$1\$" || true; } | head -n 1 | cut -d, -f1
 }
 bound_flow=$("$KC" get "realms/$REALM" --fields browserFlow --format csv --noquotes)
 existing=$(flow_id "$FLOW")
