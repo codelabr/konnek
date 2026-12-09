@@ -29,6 +29,8 @@ services:
       AUTH_DOMAIN: ${AUTH_DOMAIN}
       LIVE_DOMAIN: ${LIVE_DOMAIN:?set LIVE_DOMAIN in .env}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      # IPs/CIDRs allowed to open the Keycloak admin console (space-separated); everyone else gets 403
+      KEYCLOAK_ADMIN_ALLOWED_IPS: ${KEYCLOAK_ADMIN_ALLOWED_IPS:?set KEYCLOAK_ADMIN_ALLOWED_IPS in .env}
     ports:
       - "80:80"
       - "443:443"

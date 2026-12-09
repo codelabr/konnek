@@ -107,7 +107,7 @@ Keycloak runs `start --import-realm` (production mode: optimized configuration, 
 The `keycloak-init` service runs `docker/keycloak/harden-realm.sh` with `kcadm.sh` after every `docker compose up`. The script is idempotent and can be run any number of times:
 
 - **Password policy**: at least 12 characters, with uppercase, lowercase and digits, different from the username, not one of the last 3 passwords. Applies when a new password is set; existing passwords still work for sign-in.
-- **Brute-force protection**: 5 failed attempts trigger a temporary lockout, with an increasing wait (60 seconds per step, up to 15 minutes), never a permanent lockout.
+- **Brute-force protection**: 5 failed attempts trigger a temporary lockout, with an increasing wait (60 seconds per step, up to 15 minutes), never a permanent lockout. The same lockout applies to the `master` realm, where the Keycloak administrator signs in.
 - **Mandatory OTP for `KONNEK_ADMIN`**: the script creates the flow `browser-admin-mfa` (a copy of the `browser` flow) and sets it as the realm's browser flow. Users with the `KONNEK_ADMIN` role must always enter an OTP; on the first sign-in Keycloak asks them to scan a QR code with an authenticator app (Google Authenticator, Microsoft Authenticator...). Other users enter an OTP only if they set one up themselves.
 
 Re-run the script manually against a running Keycloak:

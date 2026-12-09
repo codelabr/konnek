@@ -17,10 +17,30 @@
 	reverse_proxy web:8080
 }
 
-# Keycloak: login pages, account console, token endpoints
+# Keycloak: only the paths browsers need are public (Keycloak's reverse proxy guidance). The admin console and
+# admin REST API (/admin) and the master realm (/realms/master: the admin console's own sign-in) answer only to
+# KEYCLOAK_ADMIN_ALLOWED_IPS; /, /health and /metrics are not served.
 {$AUTH_DOMAIN} {
 	import common
-	reverse_proxy keycloak:8180
+
+	@admin path /admin /admin/* /realms/master /realms/master/*
+	handle @admin {
+		@admin_allowed remote_ip {$KEYCLOAK_ADMIN_ALLOWED_IPS}
+		handle @admin_allowed {
+			reverse_proxy keycloak:8180
+		}
+		respond 403
+	}
+
+	# Realm konnek (login pages, account console, token endpoints) and static resources
+	@public path /realms/* /resources/* /js/* /robots.txt
+	handle @public {
+		reverse_proxy keycloak:8180
+	}
+
+	handle {
+		respond 404
+	}
 }
 
 # LiveKit signaling (WebSocket); call media uses UDP 40000-40100 / TCP 7881 directly

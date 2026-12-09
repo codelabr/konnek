@@ -37,6 +37,7 @@ Set the three domains, `ACME_EMAIL` (Let's Encrypt notices) and every `CHANGE_ME
 | `KONNEK_DOMAIN`, `AUTH_DOMAIN`, `LIVE_DOMAIN` | Public hostnames, without `https://` |
 | `ACME_EMAIL` | E-mail address of the Let's Encrypt account |
 | `MYSQL_ROOT_PASSWORD`, `DB_USERNAME`, `DB_PASSWORD` | MySQL root and the backend's account (database `chatdb`) |
+| `KEYCLOAK_ADMIN_ALLOWED_IPS` | Public IPs or CIDR ranges (space-separated) allowed to open the Keycloak admin console; all others get 403 |
 | `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Keycloak administrator (realm `master`, `https://AUTH_DOMAIN/admin`) |
 | `KEYCLOAK_DB_USER`, `KEYCLOAK_DB_PASSWORD` | Keycloak's MySQL account (database `keycloak`) |
 | `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET` | Confidential client the backend signs in with |
@@ -59,9 +60,12 @@ The first start builds the backend and web images, creates the databases and imp
 
 Then open `https://KONNEK_DOMAIN/` (admin portal) or `https://KONNEK_DOMAIN/webchat/` (chat) and sign in as `admin` with `KONNEK_SEED_PASSWORD`. Keycloak asks the administrator to enrol an authenticator app (OTP is mandatory for `KONNEK_ADMIN`). Change the password afterwards in "My account".
 
+Konnek has no user-creation screen of its own: administrators create accounts and assign roles in the Keycloak admin console (`https://AUTH_DOMAIN/admin`, realm `konnek`), signed in as `KEYCLOAK_ADMIN` from an address in `KEYCLOAK_ADMIN_ALLOWED_IPS`.
+
 ## What the server stack sets up
 
 - **TLS and headers.** Caddy serves the three hostnames with HTTPS, redirects HTTP to HTTPS and adds `Strict-Transport-Security`. The web container adds the CSP and the other security headers.
+- **Keycloak exposure.** On `AUTH_DOMAIN` Caddy serves only what browsers need: `/realms/*` (login pages, account console, token endpoints), `/resources/*`, `/js/*` and `/robots.txt`. The admin console and admin REST API (`/admin`) and the `master` realm answer only to `KEYCLOAK_ADMIN_ALLOWED_IPS` and return 403 to everyone else; all other paths return 404. The `master` realm also gets brute-force lockout.
 - **Keycloak** runs in production mode behind Caddy (`KC_PROXY_HEADERS=xforwarded`) with `https://AUTH_DOMAIN` as its hostname, which is also the token issuer. The backend calls the token, userinfo and JWK endpoints directly at `http://keycloak:8180`.
 - **Realm settings**, applied by `keycloak-init` after every `up` (`docker/keycloak/harden-realm.sh`): password policy, brute-force lockout and mandatory OTP for `KONNEK_ADMIN`, as on the local stack, plus:
   - "Require SSL" set to external requests;
@@ -92,6 +96,7 @@ docker compose exec -T mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --
 ## Troubleshooting
 
 - **No certificate / browser warning.** Check that all three DNS names resolve to this server and that ports 80 and 443 are open, then read `docker compose logs caddy`. Let's Encrypt rate-limits repeated failures; fix DNS first.
+- **403 on the Keycloak admin console.** Your public IP is not in `KEYCLOAK_ADMIN_ALLOWED_IPS`. Add it to `.env` and run `docker compose up -d caddy`.
 - **"Invalid redirect uri" on sign-in.** `KONNEK_DOMAIN` changed after the realm was created: run `docker compose run --rm keycloak-init`.
 - **401 on every API call after login.** The token issuer must equal `https://AUTH_DOMAIN/realms/konnek`; check `AUTH_DOMAIN` and restart the backend.
 - **Calls do not connect.** Open `7881/tcp` and `40000-40100/udp` in every firewall in front of the server (cloud security groups included). `docker compose logs livekit` shows the public IP LiveKit advertises.
