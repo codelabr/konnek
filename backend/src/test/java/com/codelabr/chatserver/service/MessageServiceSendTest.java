@@ -14,13 +14,13 @@ import com.codelabr.chatserver.repository.RoomRepository;
 import com.codelabr.chatserver.repository.UserRoomSettingsRepository;
 import com.codelabr.chatserver.search.MessageSearchService;
 import com.codelabr.chatserver.websocket.model.SendMessageRequest;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.util.HashMap;
@@ -71,7 +71,7 @@ class MessageServiceSendTest {
                 roomRepository, membership, mock(MediaRepository.class), userService,
                 messagingTemplate, settingsService, mock(UserRoomSettingsRepository.class),
                 mock(FriendRepository.class), mock(MessageSearchService.class),
-                new MessageContentValidator(settingsService, new ObjectMapper()), archiveNotifier);
+                new MessageContentValidator(settingsService, new JsonMapper()), archiveNotifier);
 
         alice = User.builder().username("alice").displayName("Alice").keycloakId(KC).build();
         alice.setId(1L);

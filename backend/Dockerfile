@@ -1,4 +1,4 @@
-# Konnek backend (Spring Boot 3.5 / Java 25)
+# Konnek backend (Spring Boot 4.0 / Java 25)
 # Build:  docker build -t konnek-backend:local backend
 # The root docker-compose.yml builds and runs this image with all required env vars.
 

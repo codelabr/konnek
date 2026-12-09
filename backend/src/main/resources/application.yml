@@ -11,9 +11,10 @@ spring:
   application:
     name: chat-backend
 
+  # Jackson 3 with Jackson 2's defaults, so the JSON both web clients see stays the same (ISO-8601 dates,
+  # null for a primitive field accepted, declaration order of properties)
   jackson:
-    serialization:
-      write-dates-as-timestamps: false
+    use-jackson2-defaults: true
 
   datasource:
     # sslMode=PREFERRED encrypts whenever the server offers TLS (MySQL 8 does by default); use VERIFY_IDENTITY

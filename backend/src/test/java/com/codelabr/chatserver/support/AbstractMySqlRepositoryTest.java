@@ -6,14 +6,14 @@ import com.codelabr.chatserver.security.DataEncryptor;
 import com.codelabr.chatserver.security.EncryptedStringConverter;
 import com.codelabr.chatserver.service.RoomMembershipCache;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 
 /**
  * JPA slice against a real MySQL 8.4 (Testcontainers): Flyway builds the schema from db/migration and Hibernate
@@ -31,7 +31,7 @@ import org.testcontainers.containers.MySQLContainer;
 public abstract class AbstractMySqlRepositoryTest {
 
     @ServiceConnection
-    protected static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.4");
+    protected static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4");
 
     static {
         MYSQL.start();

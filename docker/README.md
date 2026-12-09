@@ -65,7 +65,7 @@ The backend (port 8086), RabbitMQ, Meilisearch, Redis and SeaweedFS expose no po
 | Service | Image | Role | Host port |
 |---|---|---|---|
 | `web` | `konnek-web:local` (built from `docker/web/Dockerfile`, based on `nginxinc/nginx-unprivileged:1.31-alpine`, runs as a non-root user) | Serves chat (`/webchat/`) and the admin portal (`/`); proxies `/api`, `/ws`, `/chat-media/`, `/tiles/` | `127.0.0.1:${WEB_PORT}` → 8080 |
-| `backend` | `konnek-backend:local` (built from `backend/Dockerfile`, Spring Boot 3.5 on `eclipse-temurin:25-jre`) | REST API, STOMP WebSocket, background jobs | none (8086 internal) |
+| `backend` | `konnek-backend:local` (built from `backend/Dockerfile`, Spring Boot 4.0 on `eclipse-temurin:25-jre`) | REST API, STOMP WebSocket, background jobs | none (8086 internal) |
 | `keycloak` | `quay.io/keycloak/keycloak:24.0.4` | Sign-in (realm `konnek`, theme `docker/keycloak/themes/konnek`), production mode | `127.0.0.1:8180` |
 | `keycloak-init` | `quay.io/keycloak/keycloak:24.0.4` | Runs `docker/keycloak/harden-realm.sh` once after every `up` | none |
 | `mysql` | `mysql:8.4` | Databases `chatdb` (backend) and `keycloak` | `127.0.0.1:${MYSQL_PORT}` |

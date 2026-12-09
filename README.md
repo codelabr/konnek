@@ -14,7 +14,7 @@
   <a href="https://github.com/codelabr/konnek/stargazers"><img src="https://img.shields.io/github/stars/codelabr/konnek?style=flat" alt="GitHub stars"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
   <img src="https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white" alt="Java 25">
-  <img src="https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 3.5">
+  <img src="https://img.shields.io/badge/Spring%20Boot-4.0-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 4.0">
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" alt="React 19">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/Docker%20Compose-one%20command-2496ED?logo=docker&logoColor=white" alt="Docker Compose">
@@ -82,7 +82,7 @@ Files travel between the browser and storage through presigned URLs, so file con
 
 | Layer | Technology |
 |---|---|
-| Backend | Spring Boot 3.5, Java 25 (virtual threads), STOMP over WebSocket, Flyway, ShedLock |
+| Backend | Spring Boot 4.0, Java 25 (virtual threads), STOMP over WebSocket, Flyway, ShedLock |
 | Chat client | React 19, Vite, TypeScript, Tailwind CSS, Zustand, TanStack Query, stompjs, LiveKit client, JsSIP, Leaflet |
 | Admin portal | React 19, Vite, TypeScript, Tailwind CSS, TanStack Query |
 | Data | MySQL 8.4 (optional read replica), Redis 7, RabbitMQ 4.1, Meilisearch, SeaweedFS (S3) |
