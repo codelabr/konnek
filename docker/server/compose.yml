@@ -1,7 +1,7 @@
 # =============================================================================
 # Konnek — single-server deployment with Docker Compose
 # =============================================================================
-#   cd docker/server
+#   cd docker/server            # or the server/ folder of a release's konnek-server-X.Y.Z.tar.gz (make-bundle.sh)
 #   cp .env.example .env        # domains, ACME e-mail and secrets (see the comments there)
 #   docker compose up -d        # pulls the published images (KONNEK_VERSION); --build builds them from this repo
 #
