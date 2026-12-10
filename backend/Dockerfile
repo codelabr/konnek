@@ -20,10 +20,14 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package \
 # Debian/Ubuntu-based JRE (not Alpine): javacv's bundled FFmpeg needs glibc
 FROM eclipse-temurin:25-jre
 
+# upgrade: Ubuntu security fixes released after the base image was built (the image scan in CI fails on them).
 # curl is only for the compose/Kubernetes healthcheck (/actuator/health/readiness); the 25-jre image ships without it.
-# libva-drm2: the linux-arm64 FFmpeg of ffmpeg-platform links against it (the linux-x86_64 build does not)
+# libva-drm2: the linux-arm64 FFmpeg of ffmpeg-platform links against it (the linux-x86_64 build does not).
+# Acquire::Retries: retry downloads that fail while an Ubuntu mirror is syncing
 ARG TARGETARCH
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
+RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries \
+    && apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends curl \
     && if [ "$TARGETARCH" = "arm64" ]; then apt-get install -y --no-install-recommends libva-drm2; fi \
     && rm -rf /var/lib/apt/lists/*
 
