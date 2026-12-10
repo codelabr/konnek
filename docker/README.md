@@ -25,7 +25,7 @@ Then replace every `CHANGE_ME` value. `.env` is in `.gitignore`; never commit th
 | `MYSQL_PORT` | MySQL port exposed on `127.0.0.1` for database tools (default `13306`) |
 | `MYSQL_ROOT_PASSWORD` | MySQL root password |
 | `DB_USERNAME`, `DB_PASSWORD` | The backend's MySQL account (database `chatdb`) |
-| `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Keycloak administrator account (realm `master`) |
+| `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Keycloak administrator account (realm `master`), created on Keycloak's first start only |
 | `KEYCLOAK_DB_USER`, `KEYCLOAK_DB_PASSWORD` | Keycloak's MySQL account (database `keycloak`, created by `docker/mysql/init/01-keycloak.sh`) |
 | `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET` | Confidential client the backend (BFF) uses in realm `konnek` |
 | `KONNEK_SEED_PASSWORD` | Shared password of the seed users in the realm |
@@ -66,8 +66,8 @@ The backend (port 8086), RabbitMQ, Meilisearch, Redis and SeaweedFS expose no po
 |---|---|---|---|
 | `web` | `konnek-web:local` (built from `docker/web/Dockerfile`, based on `nginxinc/nginx-unprivileged:1.31-alpine`, runs as a non-root user) | Serves chat (`/webchat/`) and the admin portal (`/`); proxies `/api`, `/ws`, `/chat-media/`, `/tiles/` | `127.0.0.1:${WEB_PORT}` → 8080 |
 | `backend` | `konnek-backend:local` (built from `backend/Dockerfile`, Spring Boot 4.0 on `eclipse-temurin:25-jre`) | REST API, STOMP WebSocket, background jobs | none (8086 internal) |
-| `keycloak` | `quay.io/keycloak/keycloak:24.0.4` | Sign-in (realm `konnek`, theme `docker/keycloak/themes/konnek`), production mode | `127.0.0.1:8180` |
-| `keycloak-init` | `quay.io/keycloak/keycloak:24.0.4` | Runs `docker/keycloak/harden-realm.sh` once after every `up` | none |
+| `keycloak` | `quay.io/keycloak/keycloak:26.8.2` | Sign-in (realm `konnek`, theme `docker/keycloak/themes/konnek`), production mode | `127.0.0.1:8180` |
+| `keycloak-init` | `quay.io/keycloak/keycloak:26.8.2` | Runs `docker/keycloak/harden-realm.sh` once after every `up` | none |
 | `mysql` | `mysql:8.4` | Databases `chatdb` (backend) and `keycloak` | `127.0.0.1:${MYSQL_PORT}` |
 | `redis` | `redis:7-alpine` | Sessions, presence, rate limiting, distributed locks; password-protected | none |
 | `storage` | `chrislusf/seaweedfs:4.51` | S3-style file storage (bucket `chat-media`), encryption of data at rest | none (8333 internal) |
@@ -102,7 +102,11 @@ LiveKit works the same way: the browser and the backend health check both call `
 
 ## Keycloak: production mode and `keycloak-init`
 
-Keycloak runs `start --import-realm` (production mode: optimized configuration, theme caching). Because this stack binds only to `127.0.0.1`, Keycloak uses plain HTTP (`KC_HTTP_ENABLED=true`, `KC_HOSTNAME_STRICT_HTTPS=false`) and a local single-node cache (`KC_CACHE=local`). The health check calls `/health/ready` on port 8180.
+Keycloak runs `start --import-realm` (production mode: optimized configuration, theme caching). Because this stack binds only to `127.0.0.1`, Keycloak uses plain HTTP (`KC_HTTP_ENABLED=true`) with `KC_HOSTNAME=http://keycloak.localhost:8180` and a local single-node cache (`KC_CACHE=local`). The health check calls `/health/ready` on the management port 9000, which is not published.
+
+The administrator account comes from `KC_BOOTSTRAP_ADMIN_USERNAME` / `KC_BOOTSTRAP_ADMIN_PASSWORD` (set from `KEYCLOAK_ADMIN` / `KEYCLOAK_ADMIN_PASSWORD`). Keycloak creates it only when the `master` realm has no administrator yet, and labels it a temporary admin in the Admin Console; changing these variables later has no effect, so change the password in the Admin Console instead (and keep `.env` in step, because `keycloak-init` signs in with it).
+
+Keycloak updates its database schema on the first start of a newer version, and the change cannot be undone: back up the `keycloak` database before changing the image tag (see Backups in [server/README.md](server/README.md)).
 
 The `keycloak-init` service runs `docker/keycloak/harden-realm.sh` with `kcadm.sh` after every `docker compose up`. The script is idempotent and can be run any number of times:
 
@@ -152,7 +156,7 @@ The nginx in `web` resolves the name `backend` through Docker DNS on every reque
 | Service | Check |
 |---|---|
 | `backend` | `curl -fsS http://127.0.0.1:8086/actuator/health/readiness` inside the container (application started, MySQL and Redis reachable) |
-| `keycloak` | `GET /health/ready` on port 8180 |
+| `keycloak` | `GET /health/ready` on the management port 9000 returns HTTP 200 |
 | `mysql` | `mysqladmin ping` |
 | `redis` | `redis-cli ping` (password taken from `REDISCLI_AUTH`) |
 | `storage` | `GET /healthz` on port 8333 |

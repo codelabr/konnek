@@ -79,6 +79,7 @@
         "pkce.code.challenge.method": ""
       },
       "defaultClientScopes": [
+        "basic",
         "web-origins",
         "acr",
         "roles",
