@@ -29,6 +29,8 @@ Konnek puts chat, audio/video and group calls, a SIP phone in the browser, file 
 
 It runs in Chrome, Edge and Firefox and installs as a PWA; there is no native mobile app.
 
+https://github.com/user-attachments/assets/5935ba4c-544a-40d8-a31d-948307df9137
+
 > **Status:** in active development, not yet production-ready.
 
 ## Why Konnek
