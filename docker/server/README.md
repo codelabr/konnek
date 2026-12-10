@@ -38,7 +38,7 @@ Set the three domains, `ACME_EMAIL` (Let's Encrypt notices) and every `CHANGE_ME
 | `ACME_EMAIL` | E-mail address of the Let's Encrypt account |
 | `MYSQL_ROOT_PASSWORD`, `DB_USERNAME`, `DB_PASSWORD` | MySQL root and the backend's account (database `chatdb`) |
 | `KEYCLOAK_ADMIN_ALLOWED_IPS` | Public IPs or CIDR ranges (space-separated) allowed to open the Keycloak admin console; all others get 403 |
-| `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Keycloak administrator (realm `master`, `https://AUTH_DOMAIN/admin`) |
+| `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Keycloak administrator (realm `master`, `https://AUTH_DOMAIN/admin`), created on Keycloak's first start only; later changes go through the admin console, with `.env` kept in step for `keycloak-init` |
 | `KEYCLOAK_DB_USER`, `KEYCLOAK_DB_PASSWORD` | Keycloak's MySQL account (database `keycloak`) |
 | `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET` | Confidential client the backend signs in with |
 | `KONNEK_SEED_PASSWORD` | Initial password of the first Konnek administrator, user `admin` |
@@ -66,7 +66,7 @@ Konnek has no user-creation screen of its own: administrators create accounts an
 
 - **TLS and headers.** Caddy serves the three hostnames with HTTPS, redirects HTTP to HTTPS and adds `Strict-Transport-Security`. The web container adds the CSP and the other security headers.
 - **Keycloak exposure.** On `AUTH_DOMAIN` Caddy serves only what browsers need: `/realms/*` (login pages, account console, token endpoints), `/resources/*`, `/js/*` and `/robots.txt`. The admin console and admin REST API (`/admin`) and the `master` realm answer only to `KEYCLOAK_ADMIN_ALLOWED_IPS` and return 403 to everyone else; all other paths return 404. The `master` realm also gets brute-force lockout.
-- **Keycloak** runs in production mode behind Caddy (`KC_PROXY_HEADERS=xforwarded`) with `https://AUTH_DOMAIN` as its hostname, which is also the token issuer. The backend calls the token, userinfo and JWK endpoints directly at `http://keycloak:8180`.
+- **Keycloak** runs in production mode behind Caddy (`KC_PROXY_HEADERS=xforwarded`) with `KC_HOSTNAME=https://AUTH_DOMAIN`, which is also the token issuer. The backend calls the token, userinfo and JWK endpoints directly at `http://keycloak:8180` (`KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true`). Health checks use the management port 9000 inside the container.
 - **Realm settings**, applied by `keycloak-init` after every `up` (`docker/keycloak/harden-realm.sh`): password policy, brute-force lockout and mandatory OTP for `KONNEK_ADMIN`, as on the local stack, plus:
   - "Require SSL" set to external requests;
   - self-registration set from `REGISTRATION_ALLOWED`;
@@ -103,6 +103,8 @@ All state lives in the named volumes of project `konnek-server`: `mysql_data` (c
 ```bash
 docker compose exec -T mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --databases chatdb keycloak' > konnek-db.sql
 ```
+
+Take a backup before every update: Flyway (chat database) and Keycloak (its own database, when a new Keycloak version starts for the first time) change the schema in ways that cannot be rolled back, so going back to an older version means restoring the backup.
 
 ## Troubleshooting
 

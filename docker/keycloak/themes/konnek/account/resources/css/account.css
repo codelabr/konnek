@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   Konnek — account console ("My account") on Keycloak 24 (keycloak.v3, PatternFly 4).
+   Konnek — account console ("My account") on Keycloak 26 (keycloak.v3, PatternFly 5).
    Only overrides PatternFly variables and a few component rules, so the console keeps
    working across Keycloak updates. Colours and type match the login theme.
    ══════════════════════════════════════════════════════════════════════════ */
@@ -14,123 +14,121 @@
   --kn-edge: rgba(0, 0, 0, 0.12);
   --kn-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, Helvetica, Arial, sans-serif;
 
-  --pf-global--FontFamily--sans-serif: var(--kn-font);
-  --pf-global--FontFamily--heading--sans-serif: var(--kn-font);
-  --pf-global--FontFamily--redhatfont--sans-serif: var(--kn-font);
-  --pf-global--FontFamily--redhatfont--heading--sans-serif: var(--kn-font);
-  --pf-global--FontFamily--overpass--sans-serif: var(--kn-font);
+  --pf-v5-global--FontFamily--text: var(--kn-font);
+  --pf-v5-global--FontFamily--heading: var(--kn-font);
+  --pf-v5-global--FontFamily--text--vf: var(--kn-font);
+  --pf-v5-global--FontFamily--heading--vf: var(--kn-font);
 
-  --pf-global--Color--100: var(--kn-ink);
-  --pf-global--Color--200: var(--kn-muted);
-  --pf-global--primary-color--100: var(--kn-brand);
-  --pf-global--primary-color--200: var(--kn-brand-hover);
-  --pf-global--primary-color--light-100: var(--kn-brand-pale);
-  --pf-global--active-color--100: var(--kn-brand);
-  --pf-global--link--Color: var(--kn-brand);
-  --pf-global--link--Color--hover: var(--kn-brand-hover);
-  --pf-global--BorderRadius--sm: 6px;
+  --pf-v5-global--Color--100: var(--kn-ink);
+  --pf-v5-global--Color--200: var(--kn-muted);
+  --pf-v5-global--primary-color--100: var(--kn-brand);
+  --pf-v5-global--primary-color--200: var(--kn-brand-hover);
+  --pf-v5-global--primary-color--light-100: var(--kn-brand-pale);
+  --pf-v5-global--active-color--100: var(--kn-brand);
+  --pf-v5-global--link--Color: var(--kn-brand);
+  --pf-v5-global--link--Color--hover: var(--kn-brand-hover);
+  --pf-v5-global--BorderRadius--sm: 6px;
 }
 
 body { font-family: var(--kn-font); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 
 /* ── Header: the brand colour, with the Konnek wordmark ──────────────── */
 
-.pf-c-page__header,
-.pf-c-masthead {
-  --pf-c-page__header--BackgroundColor: var(--kn-brand);
-  --pf-c-masthead--BackgroundColor: var(--kn-brand);
+.pf-v5-c-masthead {
+  --pf-v5-c-masthead--BackgroundColor: var(--kn-brand);
   background-color: var(--kn-brand);
 }
-.pf-c-page__header-brand-link img,
-.pf-c-masthead__brand img,
-.pf-c-brand { height: 28px; width: auto; max-height: 28px; }
+.pf-v5-c-masthead__brand img,
+.pf-v5-c-brand { height: 28px; width: auto; max-height: 28px; }
 
 /* ── Sidebar: light, like the Konnek admin portal ─────────────────────── */
 
-.pf-c-page__sidebar {
-  --pf-c-page__sidebar--BackgroundColor: #ffffff;
+.pf-v5-c-page__sidebar {
+  --pf-v5-c-page__sidebar--BackgroundColor: #ffffff;
   background-color: #ffffff;
   border-right: 1px solid var(--kn-edge);
 }
-.pf-c-page__sidebar .pf-c-nav {
-  --pf-c-nav__link--Color: var(--kn-ink);
-  --pf-c-nav__link--hover--Color: var(--kn-brand);
-  --pf-c-nav__link--focus--Color: var(--kn-brand);
-  --pf-c-nav__link--active--Color: var(--kn-brand);
-  --pf-c-nav__link--m-current--Color: var(--kn-brand);
-  --pf-c-nav__link--BackgroundColor: transparent;
-  --pf-c-nav__link--hover--BackgroundColor: var(--kn-canvas);
-  --pf-c-nav__link--focus--BackgroundColor: var(--kn-canvas);
-  --pf-c-nav__link--active--BackgroundColor: var(--kn-canvas);
-  --pf-c-nav__link--m-current--BackgroundColor: var(--kn-brand-pale);
-  --pf-c-nav__item--m-current--not--m-expanded__link--BackgroundColor: var(--kn-brand-pale);
-  --pf-c-nav__link--before--BorderColor: transparent;
-  --pf-c-nav__link--after--BorderColor: var(--kn-brand);
-  --pf-c-nav__link--m-current--after--BorderColor: var(--kn-brand);
-  --pf-c-nav__item--before--BorderColor: transparent;
-  --pf-c-nav__subnav__link--hover--after--BorderColor: var(--kn-brand-pale);
-  --pf-c-nav__subnav__link--m-current--after--BorderColor: var(--kn-brand);
-  --pf-c-nav__toggle-icon--Color: var(--kn-muted);
-  --pf-c-nav__section-title--Color: var(--kn-muted);
-  --pf-c-nav--c-divider--BackgroundColor: var(--kn-edge);
+.pf-v5-c-page__sidebar .pf-v5-c-nav {
+  --pf-v5-c-nav__link--Color: var(--kn-ink);
+  --pf-v5-c-nav__link--hover--Color: var(--kn-brand);
+  --pf-v5-c-nav__link--focus--Color: var(--kn-brand);
+  --pf-v5-c-nav__link--active--Color: var(--kn-brand);
+  --pf-v5-c-nav__link--m-current--Color: var(--kn-brand);
+  --pf-v5-c-nav__link--BackgroundColor: transparent;
+  --pf-v5-c-nav__link--hover--BackgroundColor: var(--kn-canvas);
+  --pf-v5-c-nav__link--focus--BackgroundColor: var(--kn-canvas);
+  --pf-v5-c-nav__link--active--BackgroundColor: var(--kn-canvas);
+  --pf-v5-c-nav__link--m-current--BackgroundColor: var(--kn-brand-pale);
+  --pf-v5-c-nav__item--m-current--not--m-expanded__link--BackgroundColor: var(--kn-brand-pale);
+  --pf-v5-c-nav__link--before--BorderColor: transparent;
+  --pf-v5-c-nav__link--after--BorderColor: var(--kn-brand);
+  --pf-v5-c-nav__link--m-current--after--BorderColor: var(--kn-brand);
+  --pf-v5-c-nav__item--before--BorderColor: transparent;
+  --pf-v5-c-nav__subnav__link--hover--after--BorderColor: var(--kn-brand-pale);
+  --pf-v5-c-nav__subnav__link--m-current--after--BorderColor: var(--kn-brand);
+  --pf-v5-c-nav__section-title--Color: var(--kn-muted);
+  --pf-v5-c-nav--c-divider--BackgroundColor: var(--kn-edge);
   padding: 8px;
 }
-.pf-c-page__sidebar .pf-c-nav__link { border-radius: 6px; font-size: 14px; }
-.pf-c-page__sidebar .pf-c-nav__item.pf-m-current > .pf-c-nav__link,
-.pf-c-page__sidebar .pf-c-nav__link.pf-m-current { font-weight: 600; }
+.pf-v5-c-page__sidebar .pf-v5-c-nav__link { border-radius: 6px; font-size: 14px; }
+.pf-v5-c-page__sidebar .pf-v5-c-nav__item.pf-m-current > .pf-v5-c-nav__link,
+.pf-v5-c-page__sidebar .pf-v5-c-nav__link.pf-m-current { font-weight: 600; }
 
 /* ── Page ─────────────────────────────────────────────────────────────── */
 
-.pf-c-page {
-  --pf-c-page--BackgroundColor: var(--kn-canvas);
-  --pf-c-page__main-section--BackgroundColor: var(--kn-canvas);
-  --pf-c-page__main-section--m-light--BackgroundColor: #ffffff;
+.pf-v5-c-page {
+  --pf-v5-c-page--BackgroundColor: var(--kn-canvas);
+  --pf-v5-c-page__main-section--BackgroundColor: var(--kn-canvas);
+  --pf-v5-c-page__main-section--m-light--BackgroundColor: #ffffff;
 }
 
-.pf-c-title { letter-spacing: -0.015em; color: var(--kn-ink); }
-.pf-c-title.pf-m-2xl, .pf-c-title.pf-m-3xl { font-weight: 600; }
+.pf-v5-c-title { letter-spacing: -0.015em; color: var(--kn-ink); }
+.pf-v5-c-title.pf-m-2xl, .pf-v5-c-title.pf-m-3xl { font-weight: 600; }
 
-.pf-c-card {
-  --pf-c-card--BoxShadow: 0 10px 40px rgba(20, 24, 40, 0.08);
+.pf-v5-c-card {
+  --pf-v5-c-card--BoxShadow: 0 10px 40px rgba(20, 24, 40, 0.08);
   border: 1px solid var(--kn-edge);
   border-radius: 14px;
 }
 
 /* ── Controls: 6px corners, full border, brand focus ring ─────────────── */
 
-.pf-c-form-control {
-  --pf-c-form-control--BorderTopColor: var(--kn-edge);
-  --pf-c-form-control--BorderRightColor: var(--kn-edge);
-  --pf-c-form-control--BorderBottomColor: var(--kn-edge);
-  --pf-c-form-control--BorderLeftColor: var(--kn-edge);
-  --pf-c-form-control--hover--BorderBottomColor: var(--kn-brand);
-  --pf-c-form-control--focus--BorderBottomColor: var(--kn-brand);
-  --pf-c-form-control--focus--BorderBottomWidth: 1px;
-  --pf-c-form-control--focus--PaddingBottom: var(--pf-c-form-control--PaddingBottom);
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--before--BorderTopColor: var(--kn-edge);
+  --pf-v5-c-form-control--before--BorderRightColor: var(--kn-edge);
+  --pf-v5-c-form-control--before--BorderBottomColor: var(--kn-edge);
+  --pf-v5-c-form-control--before--BorderLeftColor: var(--kn-edge);
+  --pf-v5-c-form-control--after--BorderBottomColor: transparent;
+  --pf-v5-c-form-control--hover--after--BorderBottomColor: var(--kn-brand);
+  --pf-v5-c-form-control--focus--after--BorderBottomColor: var(--kn-brand);
+  --pf-v5-c-form-control--focus--after--BorderBottomWidth: 1px;
   border-radius: 6px;
 }
-.pf-c-form-control:focus,
-.pf-c-form-control:focus-within {
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after { border-radius: 6px; }
+.pf-v5-c-form-control:focus-within::before {
   border-color: var(--kn-brand);
   box-shadow: inset 0 0 0 1px var(--kn-brand);
 }
-.pf-c-form-control:disabled,
-.pf-c-form-control[readonly] { background-color: var(--kn-canvas); }
+.pf-v5-c-form-control.pf-m-disabled,
+.pf-v5-c-form-control.pf-m-readonly { background-color: var(--kn-canvas); }
 
-.pf-c-select__toggle {
-  --pf-c-select__toggle--before--BorderTopColor: var(--kn-edge);
-  --pf-c-select__toggle--before--BorderRightColor: var(--kn-edge);
-  --pf-c-select__toggle--before--BorderBottomColor: var(--kn-edge);
-  --pf-c-select__toggle--before--BorderLeftColor: var(--kn-edge);
-  --pf-c-select__toggle--hover--before--BorderBottomColor: var(--kn-brand);
-  --pf-c-select__toggle--focus--before--BorderBottomColor: var(--kn-brand);
-  border-radius: 6px;
+/* Selects are PF5 menu toggles */
+.pf-v5-c-menu-toggle {
+  --pf-v5-c-menu-toggle--BorderRadius: 6px;
+  --pf-v5-c-menu-toggle--before--BorderTopColor: var(--kn-edge);
+  --pf-v5-c-menu-toggle--before--BorderRightColor: var(--kn-edge);
+  --pf-v5-c-menu-toggle--before--BorderBottomColor: var(--kn-edge);
+  --pf-v5-c-menu-toggle--before--BorderLeftColor: var(--kn-edge);
+  --pf-v5-c-menu-toggle--after--BorderBottomColor: transparent;
+  --pf-v5-c-menu-toggle--hover--after--BorderBottomColor: var(--kn-brand);
+  --pf-v5-c-menu-toggle--focus--after--BorderBottomColor: var(--kn-brand);
+  --pf-v5-c-menu-toggle--active--after--BorderBottomColor: var(--kn-brand);
 }
-.pf-c-select__toggle::before { border-radius: 6px; }
 
-.pf-c-button { --pf-c-button--BorderRadius: 6px; font-weight: 600; }
-.pf-c-button.pf-m-primary { box-shadow: 0 2px 8px rgba(31, 82, 214, 0.25); }
-.pf-c-button.pf-m-primary:hover { box-shadow: 0 5px 18px rgba(31, 82, 214, 0.34); }
+.pf-v5-c-button { --pf-v5-c-button--BorderRadius: 6px; font-weight: 600; }
+.pf-v5-c-button.pf-m-primary { box-shadow: 0 2px 8px rgba(31, 82, 214, 0.25); }
+.pf-v5-c-button.pf-m-primary:hover { box-shadow: 0 5px 18px rgba(31, 82, 214, 0.34); }
 
 /* Loading screen shown before the console's script runs */
 .keycloak__loading-container { background-color: var(--kn-canvas) !important; }

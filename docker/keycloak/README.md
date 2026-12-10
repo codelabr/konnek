@@ -1,6 +1,6 @@
 # Konnek Keycloak Theme
 
-Custom Keycloak 24.0.4 login theme for Konnek, in the Konnek blue palette. On a wide screen the page has two halves: a brand panel (logo, name, tagline over a drawing of the logo's node network) and the form in a card that overlaps the seam; below 768px the panel becomes a band and the card rises into it. Pages have a VI/EN language toggle, a show/hide password button and a busy state on the submit button. No PatternFly: the theme loads only its own `styles.css` and `login.js`.
+Custom Keycloak 26 login theme for Konnek, in the Konnek blue palette. On a wide screen the page has two halves: a brand panel (logo, name, tagline over a drawing of the logo's node network) and the form in a card that overlaps the seam; below 768px the panel becomes a band and the card rises into it. Pages have a VI/EN language toggle, a show/hide password button and a busy state on the submit button. No PatternFly: the theme loads only its own `styles.css` and `login.js`.
 
 ## Theme Contents
 
@@ -15,7 +15,7 @@ Custom Keycloak 24.0.4 login theme for Konnek, in the Konnek blue palette. On a 
 
 ## Account console ("My account")
 
-`themes/konnek/account/` extends Keycloak's React account console (`parent=keycloak.v3`) with `css/account.css` (PatternFly 4 variable overrides: Konnek blue header and primary colour, light sidebar, system font, 6px controls), the `img/konnek-wordmark.svg` header logo and the Konnek favicon. The realm sets `accountTheme: konnek` next to `loginTheme`. Bump the `?v=` in its `styles` property when `account.css` changes.
+`themes/konnek/account/` extends Keycloak's React account console (`parent=keycloak.v3`) with `css/account.css` (PatternFly 5 variable overrides: Konnek blue header and primary colour, light sidebar, system font, 6px controls; `darkMode=false` keeps the console light), the `img/konnek-wordmark.svg` header logo and the Konnek favicon. The realm sets `accountTheme: konnek` next to `loginTheme`. Bump the `?v=` in its `styles` property when `account.css` changes.
 
 ## File Structure
 
@@ -89,13 +89,13 @@ themes/konnek/
    ```yaml
    services:
      keycloak:
-       image: quay.io/keycloak/keycloak:24.0.4
+       image: quay.io/keycloak/keycloak:26.8.2
        command: start-dev
        volumes:
          - ./themes/konnek:/opt/keycloak/themes/konnek
        environment:
-         - KEYCLOAK_ADMIN=admin
-         - KEYCLOAK_ADMIN_PASSWORD=admin
+         - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+         - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
        ports:
          - "8080:8080"
    ```
@@ -113,14 +113,14 @@ themes/konnek/
 If you prefer to bake the theme into your Docker image:
 
 ```dockerfile
-FROM quay.io/keycloak/keycloak:24.0.4
+FROM quay.io/keycloak/keycloak:26.8.2
 COPY themes/konnek /opt/keycloak/themes/konnek
 ```
 
 Build and run:
 ```bash
 docker build -t konnek-keycloak .
-docker run -p 8080:8080 -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin konnek-keycloak start-dev
+docker run -p 8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin konnek-keycloak start-dev
 ```
 
 ## Development

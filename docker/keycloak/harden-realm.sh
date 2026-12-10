@@ -7,7 +7,8 @@
 # The realm import (docker/keycloak/import/konnek-realm.json) only applies to a brand-new realm, so an existing
 # realm is updated with this script:
 #   docker compose exec -T keycloak bash -s < docker/keycloak/harden-realm.sh
-# It signs in to the master realm with the container's KEYCLOAK_ADMIN / KEYCLOAK_ADMIN_PASSWORD (never printed).
+# It signs in to the master realm with KEYCLOAK_ADMIN / KEYCLOAK_ADMIN_PASSWORD, or inside the Keycloak container with
+# its KC_BOOTSTRAP_ADMIN_USERNAME / KC_BOOTSTRAP_ADMIN_PASSWORD (never printed).
 # The compose service `keycloak-init` runs it automatically after Keycloak is healthy (KC_SERVER set there).
 set -euo pipefail
 
@@ -16,9 +17,15 @@ KC_SERVER=${KC_SERVER:-http://localhost:8180}
 REALM=konnek
 FLOW=browser-admin-mfa
 ADMIN_ROLE=KONNEK_ADMIN
+# Priority for executions this script adds: Keycloak runs a flow's executions by priority, the built-in ones have
+# 10, 20, ... and a newly created one gets 0, which would put it first
+LAST=1000
+
+ADMIN_USER=${KEYCLOAK_ADMIN:-${KC_BOOTSTRAP_ADMIN_USERNAME:-}}
+ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD:-${KC_BOOTSTRAP_ADMIN_PASSWORD:-}}
 
 "$KC" config credentials --server "$KC_SERVER" --realm master \
-  --user "$KEYCLOAK_ADMIN" --password "$KEYCLOAK_ADMIN_PASSWORD" >/dev/null
+  --user "$ADMIN_USER" --password "$ADMIN_PASSWORD" >/dev/null
 
 echo "== Password policy and brute-force protection"
 "$KC" update "realms/$REALM" \
@@ -38,9 +45,10 @@ execution_id() {
     --fields id,providerId --noquotes | grep -F ",$2" | head -n 1 | cut -d, -f1
 }
 
+# Sets the requirement of an execution this script added and moves it after the built-in ones
 set_requirement() { # flow, execution id, requirement
   "$KC" update "authentication/flows/$(printf '%s' "$1" | sed 's/ /%20/g')/executions" -r "$REALM" \
-    -b "{\"id\":\"$2\",\"requirement\":\"$3\"}" >/dev/null
+    -b "{\"id\":\"$2\",\"requirement\":\"$3\",\"priority\":$LAST}" >/dev/null
 }
 
 add_role_condition() { # flow, config alias, negate
@@ -74,8 +82,13 @@ else
   echo "== Creating flow $FLOW (copy of the built-in browser flow)"
   "$KC" create authentication/flows/browser/copy -r "$REALM" -s "newName=$FLOW" >/dev/null
 
-  # Existing conditional OTP (user has OTP configured) now only applies to non-admins ...
-  add_role_condition "$FLOW Browser - Conditional OTP" "konnek-not-admin" true
+  # The built-in second-factor subflow (asks for OTP when the user has configured it) now only applies to
+  # non-admins ... It is "Browser - Conditional 2FA" in realms created by Keycloak 26 and "Browser - Conditional OTP"
+  # in older ones.
+  second_factor=$("$KC" get "authentication/flows/$FLOW/executions" -r "$REALM" --format csv --fields displayName \
+    --noquotes | { grep -E "^$FLOW Browser - Conditional (2FA|OTP)$" || true; } | head -n 1)
+  [ -n "$second_factor" ] || { echo "No conditional 2FA/OTP subflow in $FLOW" >&2; exit 1; }
+  add_role_condition "$second_factor" "konnek-not-admin" true
 
   # ... and admins always get the OTP form; Keycloak asks them to configure OTP if they have none yet
   "$KC" create "authentication/flows/$(printf '%s forms' "$FLOW" | sed 's/ /%20/g')/executions/flow" -r "$REALM" \
