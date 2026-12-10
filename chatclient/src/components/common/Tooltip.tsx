@@ -44,7 +44,9 @@ export function Tooltip({
     timeoutRef.current = setTimeout(() => setShow(true), delay);
   }, [delay]);
 
-  const handleMouseLeave = useCallback(() => {
+  // Also on press: a click often opens something on top of the trigger (a call screen, a dialog), after which
+  // the trigger never gets mouseleave and the tooltip would stay up
+  const hide = useCallback(() => {
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
@@ -173,7 +175,8 @@ export function Tooltip({
       ref={triggerRef}
       className="relative inline-flex items-center"
       onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onMouseLeave={hide}
+      onPointerDownCapture={hide}
     >
       {children}
       {show && (
