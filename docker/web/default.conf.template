@@ -58,9 +58,10 @@ server {
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-    # CSP: scripts only from our own origin (blocks injected/third-party scripts); embeds only as X/Facebook iframes;
+    # CSP: scripts only from our own origin (blocks injected/third-party scripts); iframes only for blob: (in-app PDF
+    # viewer) and the X/Facebook/YouTube embeds;
     # ws:/wss: for LiveKit and the SIP PBX, plus LiveKit's HTTP URL (connection checks); img https: for link previews and map tiles
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' ws: wss: ${LIVEKIT_URL}; worker-src 'self' blob:; manifest-src 'self'; frame-src https://platform.twitter.com https://www.facebook.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' ws: wss: ${LIVEKIT_URL}; worker-src 'self' blob:; manifest-src 'self'; frame-src blob: https://platform.twitter.com https://www.facebook.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
 
     # The backend builds the OAuth2 redirect_uri from these headers, so they must carry the
     # browser's host *including the port* ($http_host, not $host).
