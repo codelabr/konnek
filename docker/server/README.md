@@ -23,10 +23,24 @@ The root `docker-compose.yml` is the local development stack (plain HTTP on `127
   | `7881/tcp` | LiveKit media over TCP (fallback when UDP is blocked) |
   | `40000-40100/udp` | LiveKit media (calls) |
 
+## Getting the files
+
+Each release (`https://github.com/codelabr/konnek/releases`) carries a server bundle, `konnek-server-X.Y.Z.tar.gz`: this folder (`compose.yml`, `Caddyfile`, `.env.example`) together with the Keycloak theme, realm import and `harden-realm.sh`, the MySQL init script and the RabbitMQ plugin list, with `KONNEK_VERSION` already set to that release. The server needs nothing else from this repository:
+
+```bash
+VERSION=0.1.0
+curl -fLO https://github.com/codelabr/konnek/releases/download/v$VERSION/konnek-server-$VERSION.tar.gz
+curl -fLO https://github.com/codelabr/konnek/releases/download/v$VERSION/konnek-server-$VERSION.tar.gz.sha256
+sha256sum -c konnek-server-$VERSION.tar.gz.sha256
+tar -xzf konnek-server-$VERSION.tar.gz
+cd konnek-server-$VERSION/server
+```
+
+The bundle has the layout of `docker/` in this repository, so a clone works the same way (`cd docker/server`); a clone is also what `docker compose up -d --build` needs to build the images from source. `docker/server/make-bundle.sh VERSION` builds a bundle locally; CI builds the release ones (see [Images and bundle](#images-and-bundle)).
+
 ## Configuring
 
 ```bash
-cd docker/server
 cp .env.example .env
 ```
 
@@ -76,7 +90,7 @@ Konnek has no user-creation screen of its own: administrators create accounts an
 - **LiveKit** gets its whole configuration from `LIVEKIT_CONFIG` in `compose.yml` and finds the server's public IP via STUN (`use_external_ip`). There is no TURN server: participants on networks that block both UDP and port 7881 cannot join calls.
 - **Media files** are encrypted at rest by SeaweedFS and reach browsers through presigned URLs on `https://KONNEK_DOMAIN/chat-media/`.
 
-## Images
+## Images and bundle
 
 CI (`.github/workflows/ci.yml`, job `images`) publishes the backend and web images for `linux/amd64` and `linux/arm64` after the tests and the image scans pass:
 
@@ -85,7 +99,9 @@ CI (`.github/workflows/ci.yml`, job `images`) publishes the backend and web imag
 | `ghcr.io/codelabr/konnek-backend` | `X.Y.Z`, `X.Y` and `latest` for each release tag `vX.Y.Z`; `edge` for the latest commit on `main`; `sha-<commit>` for every published build |
 | `ghcr.io/codelabr/konnek-web` | the same tags |
 
-`KONNEK_VERSION` selects the tag of both images. Pin a release in production; `X.Y` follows that release's patch updates. To run your own changes, build the images from this repository instead: `docker compose up -d --build` (the built images get the same names locally).
+`KONNEK_VERSION` selects the tag of both images. Pin a release in production; `X.Y` follows that release's patch updates. To run your own changes, build the images from a clone of this repository instead: `docker compose up -d --build` (the built images get the same names locally).
+
+After the images, job `server-bundle` runs `docker/server/make-bundle.sh` and attaches `konnek-server-X.Y.Z.tar.gz` and its `.sha256` to the GitHub Release of each tag `vX.Y.Z` (it creates the release, with generated notes, when the tag has none). Other runs keep the bundle as a workflow artifact, with `KONNEK_VERSION=edge`.
 
 ## Common tasks
 
@@ -95,6 +111,8 @@ docker compose pull && docker compose up -d   # update after changing KONNEK_VER
 docker compose run --rm keycloak-init   # re-apply the realm settings
 docker compose restart keycloak         # after changing the Keycloak theme
 ```
+
+To update to a new release, back up first (see below), extract its bundle next to the current one, copy `.env` into the new `server/` folder, set `KONNEK_VERSION` to the new release in it, and run `docker compose up -d` there. The project name is always `konnek-server`, so the new folder takes over the same containers and volumes; compare the new `.env.example` with your `.env` for added settings.
 
 ## Backups
 
