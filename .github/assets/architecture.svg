@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="820" viewBox="0 0 1280 820" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="910" viewBox="0 0 1280 910" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
   <title>Konnek architecture</title>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -21,7 +21,7 @@
   </defs>
 
   <!-- Canvas -->
-  <rect x="0.75" y="0.75" width="1278.5" height="818.5" rx="16" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+  <rect x="0.75" y="0.75" width="1278.5" height="908.5" rx="16" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
   <text x="60" y="58" class="title">Konnek architecture</text>
   <text x="60" y="84" class="subtitle">Every component runs on your own infrastructure</text>
 
@@ -38,26 +38,38 @@
   <text x="740" y="166" class="name">Admin portal</text>
   <text x="740" y="189" class="desc">React 19 · /</text>
 
-  <!-- Browser → edge tier -->
-  <line x1="240" y1="232" x2="240" y2="298" class="edge" marker-end="url(#arrow)"/>
-  <text x="250" y="270" class="edge-label">HTTPS · WSS (STOMP)</text>
-  <line x1="560" y1="232" x2="560" y2="298" class="edge" marker-end="url(#arrow)"/>
-  <text x="570" y="270" class="edge-label">WebRTC media</text>
-  <line x1="860" y1="232" x2="860" y2="298" class="edge" marker-end="url(#arrow)"/>
-  <text x="870" y="270" class="edge-label">OIDC sign-in</text>
-  <line x1="1130" y1="232" x2="1130" y2="298" class="edge" marker-end="url(#arrow)"/>
-  <text x="1140" y="270" class="edge-label">SIP (JsSIP)</text>
+  <!-- Browser → Caddy (the company PBX is reached directly) -->
+  <line x1="240" y1="232" x2="240" y2="276" class="edge" marker-end="url(#arrow)"/>
+  <line x1="560" y1="232" x2="560" y2="276" class="edge" marker-end="url(#arrow)"/>
+  <line x1="860" y1="232" x2="860" y2="276" class="edge" marker-end="url(#arrow)"/>
+  <line x1="1130" y1="232" x2="1130" y2="388" class="edge" marker-end="url(#arrow)"/>
+  <text x="1140" y="310" class="edge-label">SIP (JsSIP)</text>
 
+  <!-- TLS edge -->
+  <rect x="100" y="278" width="880" height="60" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+  <text x="120" y="304" class="name">Caddy</text>
+  <text x="120" y="325" class="desc">HTTPS with Let's Encrypt for the app, sign-in and call hostnames</text>
+  <text x="960" y="315" class="desc" text-anchor="end">or nginx on the host</text>
+
+  <!-- Caddy → services -->
+  <line x1="240" y1="338" x2="240" y2="388" class="edge" marker-end="url(#arrow)"/>
+  <text x="250" y="368" class="edge-label">HTTPS · WSS (STOMP)</text>
+  <line x1="560" y1="338" x2="560" y2="388" class="edge" marker-end="url(#arrow)"/>
+  <text x="570" y="368" class="edge-label">WSS signaling</text>
+  <line x1="860" y1="338" x2="860" y2="388" class="edge" marker-end="url(#arrow)"/>
+  <text x="870" y="368" class="edge-label">OIDC sign-in</text>
+
+  <g transform="translate(0 90)">
   <!-- Edge tier -->
   <rect x="100" y="300" width="280" height="92" rx="10" class="card"/>
-  <text x="120" y="332" class="name">nginx</text>
-  <text x="120" y="355" class="desc">Both apps on one origin</text>
+  <text x="120" y="332" class="name">Web (nginx)</text>
+  <text x="120" y="355" class="desc">Both apps on one origin, proxies</text>
   <text x="120" y="375" class="desc">/api · /ws · /chat-media/ · /tiles/</text>
 
   <rect x="440" y="300" width="240" height="92" rx="10" class="card"/>
   <text x="460" y="332" class="name">LiveKit</text>
-  <text x="460" y="355" class="desc">Self-hosted SFU</text>
-  <text x="460" y="375" class="desc">Audio · video · screen share</text>
+  <text x="460" y="355" class="desc">Self-hosted SFU · A/V · screen</text>
+  <text x="460" y="375" class="desc">Media over UDP, direct</text>
 
   <rect x="740" y="300" width="240" height="92" rx="10" class="card"/>
   <text x="760" y="332" class="name">Keycloak</text>
@@ -97,7 +109,7 @@
   <line x1="900" y1="606" x2="900" y2="668" class="edge" marker-end="url(#arrow)"/>
   <line x1="180" y1="606" x2="180" y2="668" class="edge" marker-end="url(#arrow)"/>
 
-  <!-- Presigned media: nginx → storage, bypassing the backend -->
+  <!-- Presigned media: web → storage, bypassing the backend -->
   <path d="M100,346 H72 V715 H98" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="5 4" fill="none" marker-end="url(#arrow-accent)"/>
   <text x="0" y="0" font-size="12" fill="#0F766E" text-anchor="middle" transform="translate(62 530) rotate(-90)">presigned file transfer</text>
 
@@ -137,4 +149,5 @@
   <text x="1040" y="700" class="note-title">Self-hosted</text>
   <text x="1040" y="724" class="note">No third-party cloud</text>
   <text x="1040" y="744" class="note">Data stays on your servers</text>
+  </g>
 </svg>

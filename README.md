@@ -94,7 +94,7 @@ The first build takes a few minutes. Then open the chat at http://localhost:8088
 
 ## Architecture
 
-![Konnek architecture: the browser reaches nginx, LiveKit, Keycloak and the company PBX; nginx proxies to the Spring Boot backend nodes, which use SeaweedFS, MySQL, Redis, RabbitMQ and Meilisearch; files move between the browser and SeaweedFS through presigned URLs](.github/assets/architecture.svg)
+![Konnek architecture: the browser reaches Caddy, which terminates HTTPS for the app, Keycloak and LiveKit, and the company PBX directly; the web container (nginx) serves both apps and proxies to the Spring Boot backend nodes, which use SeaweedFS, MySQL, Redis, RabbitMQ and Meilisearch; files move between the browser and SeaweedFS through presigned URLs](.github/assets/architecture.svg)
 
 | Layer | Technology |
 |---|---|
