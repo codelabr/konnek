@@ -1,6 +1,6 @@
 # Konnek Keycloak Theme
 
-Custom Keycloak 26 login theme for Konnek, in the Konnek blue palette. On a wide screen the page has two halves: a brand panel (logo, name, tagline over a drawing of the logo's node network) and the form in a card that overlaps the seam; below 768px the panel becomes a band and the card rises into it. Pages have a VI/EN language toggle, a show/hide password button and a busy state on the submit button. No PatternFly: the theme loads only its own `styles.css` and `login.js`.
+Custom Keycloak 26 login theme for Konnek, in the Konnek blue palette. On a wide screen the page has two halves: a brand panel (logo, name, tagline over a drawing of the logo's node network) and the form in a card that overlaps the seam; below 768px the panel becomes a band and the card rises into it. Pages have an EN/ES/VI language toggle (always in that order), a show/hide password button and a busy state on the submit button. No PatternFly: the theme loads only its own `styles.css` and `login.js`.
 
 ## Theme Contents
 
@@ -32,6 +32,7 @@ themes/konnek/
     ├── error.ftl                     # Error page
     ├── messages/
     │   ├── messages_en.properties    # English translations
+    │   ├── messages_es.properties    # Spanish translations
     │   └── messages_vi.properties    # Vietnamese translations
     └── resources/
         ├── css/
@@ -70,11 +71,11 @@ themes/konnek/
    - Set **Login theme** to `konnek`
    - Click **Save**
 
-4. **Set Vietnamese as default locale**:
+4. **Set the languages** (`harden-realm.sh` does this for the Konnek realm):
    - Go to **Realm Settings** → **Localization** tab
    - Enable **Internationalization**
-   - Add `vi` to **Supported Locales**
-   - Set **Default Locale** to `vi`
+   - Set **Supported Locales** to `en`, `es`, `vi`
+   - Set **Default Locale** to `en`
    - Click **Save**
 
 5. **Verify** by opening the login page:
@@ -156,14 +157,18 @@ environment:
 
 - **Colors**: Edit `resources/css/styles.css` — primary color is `#1f52d6` (Konnek blue)
 - **Logo**: Replace `resources/img/logo.png` with your own (recommended: 512x512px PNG)
-- **Translations**: Edit `messages/messages_vi.properties` and `messages/messages_en.properties`
+- **Translations**: Edit `messages/messages_{en,es,vi}.properties`
 - **Templates**: Override any Keycloak login FreeMarker template by adding it to `templates/`
 
 ## Languages
 
-- Vietnamese (vi) — default
-- English (en)
+- English (en) — default
+- Spanish (es)
+- Vietnamese (vi)
+
+The same languages as the chat client. The toggle lists them in the order of `locales` in `theme.properties` (Keycloak itself sorts them by their translated names, which changes with the current language).
 
 To add more languages:
-1. Add the locale code to `theme.properties` (e.g., `locales=vi,en,ja`)
+1. Add the locale code to `locales` in `theme.properties` (e.g., `locales=en,es,vi,ja`)
 2. Create `messages/messages_ja.properties` with translated strings
+3. Add it to `supportedLocales` in `import/konnek-realm.json` and `harden-realm.sh`
