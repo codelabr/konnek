@@ -355,6 +355,16 @@ export function MasterPanel() {
                 {t('masterPanel.userProfile')}
               </button>
               <button
+                onClick={handleChangePassword}
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                <KeyRound className="w-4 h-4 text-gray-500" />
+                {t('masterPanel.changePassword')}
+              </button>
+            </div>
+
+            <div className="border-t border-gray-100 py-1">
+              <button
                 onClick={() => {
                   setShowUserMenu(false);
                   setShowSettingsModal(true);
@@ -363,13 +373,6 @@ export function MasterPanel() {
               >
                 <Settings className="w-4 h-4 text-gray-500" />
                 {t('masterPanel.settings')}
-              </button>
-              <button
-                onClick={handleChangePassword}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                <KeyRound className="w-4 h-4 text-gray-500" />
-                {t('masterPanel.changePassword')}
               </button>
             </div>
 
