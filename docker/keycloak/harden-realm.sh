@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Hardens the "konnek" realm of a running Keycloak (idempotent; safe to run again).
 #   - Password policy and brute-force lockout (lockout also for the master realm, home of the Keycloak admin)
+#   - Languages offered on the login pages (English default, Spanish, Vietnamese)
 #   - MFA: users with the realm role KONNEK_ADMIN must use an OTP (they set it up at their next login);
 #     everyone else keeps the default behaviour (OTP only if they configured one themselves)
 #
@@ -32,6 +33,11 @@ echo "== Password policy and brute-force protection"
   -s 'passwordPolicy=length(12) and upperCase(1) and lowerCase(1) and digits(1) and notUsername(undefined) and passwordHistory(3)' \
   -s bruteForceProtected=true -s failureFactor=5 -s waitIncrementSeconds=60 -s maxFailureWaitSeconds=900 \
   -s maxDeltaTimeSeconds=43200 -s permanentLockout=false
+
+# Same languages as the chat client (LANGUAGES in chatclient/src/i18n/index.ts), English first and default
+echo "== Languages: en (default), es, vi"
+"$KC" update "realms/$REALM" \
+  -s internationalizationEnabled=true -s 'supportedLocales=["en","es","vi"]' -s defaultLocale=en
 
 # The master realm holds the Keycloak administrator, who controls every realm: same lockout there
 echo "== Brute-force protection for the master realm"

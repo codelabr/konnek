@@ -1,8 +1,12 @@
 <#macro localeToggle>
 <#if realm.internationalizationEnabled && locale.supported?size gt 1>
     <nav class="kn-locale" aria-label="Language">
-        <#list locale.supported as l>
-            <a href="${l.url}" class="kn-locale-item<#if l.languageTag == locale.currentLanguageTag> is-current</#if>"
+        <#-- Keycloak sorts locale.supported by the label in the current language, so the order would change on every
+             switch: list them in the theme's own order (theme.properties `locales`), any others after -->
+        <#assign order = (properties.locales!"")?split(",")>
+        <#assign ordered = order?map(tag -> locale.supported?filter(l -> l.languageTag == tag))?filter(m -> m?has_content)?map(m -> m[0])>
+        <#list ordered + locale.supported?filter(l -> !order?seq_contains(l.languageTag)) as l>
+            <a href="${l.url}" lang="${l.languageTag}" class="kn-locale-item<#if l.languageTag == locale.currentLanguageTag> is-current</#if>"
                <#if l.languageTag == locale.currentLanguageTag>aria-current="true"</#if>>${l.languageTag?upper_case}</a>
         </#list>
     </nav>

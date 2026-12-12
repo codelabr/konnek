@@ -7,10 +7,11 @@
   "accountTheme": "konnek",
   "internationalizationEnabled": true,
   "supportedLocales": [
-    "vi",
-    "en"
+    "en",
+    "es",
+    "vi"
   ],
-  "defaultLocale": "vi",
+  "defaultLocale": "en",
   "registrationAllowed": true,
   "registrationEmailAsUsername": false,
   "loginWithEmailAllowed": true,
