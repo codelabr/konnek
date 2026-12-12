@@ -17,8 +17,7 @@ import {
   Tag,
   MessageSquareX,
 } from 'lucide-react';
-import { format } from 'date-fns';
-import { vi, enUS } from 'date-fns/locale';
+import { getIntlLocale } from '../../i18n';
 import { Avatar } from '../common/Avatar';
 import { RoomSharedMedia } from './RoomSharedMedia';
 import { Tooltip } from '../common/Tooltip';
@@ -130,10 +129,7 @@ export function DirectRoomPanel({ room, onClose }: DirectRoomPanelProps) {
   const formattedRequestDate = useMemo(() => {
     if (!friendship.createdAt) return '';
     try {
-      const locale = i18n.language === 'vi' ? vi : enUS;
-      // Vietnamese format: dd/MM/yyyy, English format: MMM d, yyyy
-      const dateFormat = i18n.language === 'vi' ? 'dd/MM/yyyy' : 'MMM d, yyyy';
-      return format(new Date(friendship.createdAt), dateFormat, { locale });
+      return new Date(friendship.createdAt).toLocaleDateString(getIntlLocale(i18n.language), { dateStyle: 'medium' });
     } catch {
       return '';
     }

@@ -1,5 +1,6 @@
 package com.codelabr.chatserver.service;
 
+import com.codelabr.chatserver.util.SupportedLanguages;
 import com.codelabr.chatserver.domain.Room;
 import com.codelabr.chatserver.domain.User;
 import com.codelabr.chatserver.domain.UserSettings;
@@ -85,8 +86,7 @@ public class UserSettingsService {
         dto.applyToEntity(settings);
 
         // Handle language separately (stored in User entity)
-        if (dto.getLanguage() != null &&
-            (dto.getLanguage().equals("vi") || dto.getLanguage().equals("en"))) {
+        if (SupportedLanguages.isSupported(dto.getLanguage())) {
             user.setLanguage(dto.getLanguage());
         }
 
@@ -128,7 +128,7 @@ public class UserSettingsService {
                 .ifPresent(userSettingsRepository::delete);
 
         // Reset language to default
-        user.setLanguage("en");
+        user.setLanguage(SupportedLanguages.DEFAULT);
 
         log.info("Reset settings to defaults for user: {}", user.getUsername());
 

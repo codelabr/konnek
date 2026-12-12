@@ -18,19 +18,16 @@ export function FriendRequestDialog({
   onClose,
   onSend,
 }: FriendRequestDialogProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [message, setMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
 
   // Set default message based on language
   useEffect(() => {
     if (isOpen) {
-      const defaultMessage = i18n.language === 'vi'
-        ? 'Xin chào! Tôi muốn kết bạn với bạn.'
-        : "Hi! I'd like to connect with you.";
-      setMessage(defaultMessage);
+      setMessage(t('friends.defaultMessage'));
     }
-  }, [isOpen, i18n.language]);
+  }, [isOpen, t]);
 
   const handleSend = useCallback(async () => {
     if (isSending) return;

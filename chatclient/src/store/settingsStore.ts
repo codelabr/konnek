@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { settingsApi, type ClientSettings, type UserSettings, type ImageQuality, type AutoDownload, type AudioQuality, type VideoResolution } from '../api/settingsApi';
+import { DEFAULT_LANGUAGE } from '../i18n';
 
 // ===== Local Settings (device-specific, stored in localStorage) =====
 interface LocalSettings {
@@ -56,7 +57,7 @@ const DEFAULT_USER_SETTINGS: UserSettings = {
   shareAudioOnScreenShare: false,
   reconnectTimeoutSeconds: 30,
   // Language
-  language: 'vi', // same default as i18n (fallbackLng) and App.tsx
+  language: DEFAULT_LANGUAGE, // same default as i18n (fallbackLng) and App.tsx
 };
 
 // Server settings are reloaded at most this often (on window focus and by the periodic refresh)

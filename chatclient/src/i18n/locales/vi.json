@@ -369,15 +369,17 @@
     }
   },
   "language": {
-    "vietnamese": "Tiếng Việt",
-    "english": "English"
+    "english": "English",
+    "spanish": "Español",
+    "vietnamese": "Tiếng Việt"
   },
   "friends": {
     "addMessageFor": "Gửi lời mời đến {{name}}",
     "messageHint": "Thêm lời nhắn cá nhân vào lời mời",
     "messagePlaceholder": "Viết lời nhắn (tùy chọn)",
     "sendRequest": "Gửi lời mời",
-    "sendHint": "Nhấn Ctrl+Enter để gửi"
+    "sendHint": "Nhấn Ctrl+Enter để gửi",
+    "defaultMessage": "Xin chào! Tôi muốn kết bạn với bạn."
   },
   "audioRecorder": {
     "record": "Ghi âm tin nhắn",
@@ -803,7 +805,6 @@
     "editNickname": "Sửa biệt danh",
     "nicknameIndicator": "Biệt danh tùy chỉnh",
     "nicknameSaved": "Đã lưu biệt danh",
-    "changeAvatar": "Đổi ảnh đại diện",
     "cancelRequest": "Hủy lời mời",
     "acceptRequest": "Chấp nhận",
     "declineRequest": "Từ chối",

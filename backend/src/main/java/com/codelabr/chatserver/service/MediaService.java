@@ -1,5 +1,6 @@
 package com.codelabr.chatserver.service;
 
+import com.codelabr.chatserver.util.SupportedLanguages;
 import java.util.Set;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.PageRequest;
@@ -855,7 +856,7 @@ public class MediaService {
             mediaRepository.findPhotosByRoomId(roomId, pageable);
 
         // Get user's language preference for date formatting
-        String language = user.getLanguage() != null ? user.getLanguage() : "vi";
+        String language = SupportedLanguages.orDefault(user.getLanguage());
 
         // Group media by date (preserving order since results are already sorted DESC)
         Map<LocalDate, List<GroupedMediaResponse.MediaItem>> groupedByDate = new LinkedHashMap<>();
@@ -920,7 +921,7 @@ public class MediaService {
             mediaRepository.findFilesByRoomId(roomId, pageable);
 
         // Get user's language preference for date formatting
-        String language = user.getLanguage() != null ? user.getLanguage() : "vi";
+        String language = SupportedLanguages.orDefault(user.getLanguage());
 
         // Group media by date (preserving order since results are already sorted DESC)
         Map<LocalDate, List<GroupedMediaResponse.MediaItem>> groupedByDate = new LinkedHashMap<>();

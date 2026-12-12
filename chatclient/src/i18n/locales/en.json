@@ -369,15 +369,17 @@
     }
   },
   "language": {
-    "vietnamese": "Tiếng Việt",
-    "english": "English"
+    "english": "English",
+    "spanish": "Español",
+    "vietnamese": "Tiếng Việt"
   },
   "friends": {
     "addMessageFor": "Send request to {{name}}",
     "messageHint": "Add a personal note to your request",
     "messagePlaceholder": "Write a message (optional)",
     "sendRequest": "Send Request",
-    "sendHint": "Press Ctrl+Enter to send"
+    "sendHint": "Press Ctrl+Enter to send",
+    "defaultMessage": "Hi! I'd like to connect with you."
   },
   "audioRecorder": {
     "record": "Record audio message",
@@ -803,7 +805,6 @@
     "editNickname": "Edit nickname",
     "nicknameIndicator": "Custom nickname",
     "nicknameSaved": "Nickname saved",
-    "changeAvatar": "Change avatar",
     "cancelRequest": "Cancel Request",
     "acceptRequest": "Accept",
     "declineRequest": "Decline",
@@ -1117,7 +1118,7 @@
     "connecting": "Connecting...",
     "establishingConnection": "Establishing secure connection",
     "reconnecting": "Reconnecting...",
-    "incoming": "Incoming call...",
+    "incoming": "Incoming",
     "incomingAudio": "Incoming call...",
     "incomingVideo": "Incoming video call...",
     "accept": "Accept",
@@ -1180,7 +1181,6 @@
     "unknownCaller": "Unknown",
     "duration": "{{duration}}",
     "callBack": "Call back",
-    "incoming": "Incoming",
     "sendMessage": "Send message",
     "addFriend": "Add friend",
     "cancelFriendRequest": "Cancel friend request",

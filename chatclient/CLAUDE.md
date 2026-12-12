@@ -1,6 +1,6 @@
 # Konnek Web Chat Client
 
-End-user chat SPA at `/webchat/` (Vite base): React 19, TypeScript, Tailwind CSS 4, Zustand, React Query, STOMP over WebSocket, LiveKit, Leaflet, i18next (vi default, en).
+End-user chat SPA at `/webchat/` (Vite base): React 19, TypeScript, Tailwind CSS 4, Zustand, React Query, STOMP over WebSocket, LiveKit, Leaflet, i18next: English (default), Spanish, Vietnamese; the list and its Intl/date-fns locales live in `LANGUAGES` (`src/i18n/index.ts`), mirrored by the backend `SupportedLanguages`.
 
 ## Build and check
 

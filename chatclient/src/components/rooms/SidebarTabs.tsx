@@ -55,11 +55,11 @@ export function SidebarTabs({ unreadCount, missedCallCount = 0 }: SidebarTabsPro
     updateIndicator();
   }, [activeTabId, updateIndicator]);
 
-  // Update on mount and when translations might change
+  // Update on mount and when the language changes (labels change width)
   useEffect(() => {
     const timer = setTimeout(updateIndicator, 50);
     return () => clearTimeout(timer);
-  }, [updateIndicator]);
+  }, [updateIndicator, t]);
 
   return (
     <div ref={containerRef} className="relative flex items-end gap-4 pb-2">
@@ -75,7 +75,7 @@ export function SidebarTabs({ unreadCount, missedCallCount = 0 }: SidebarTabsPro
         <button
           key={tab.id}
           onClick={() => handleTabClick(tab.id)}
-          className={`relative text-sm font-medium transition-colors duration-200 ${
+          className={`relative whitespace-nowrap text-sm font-medium transition-colors duration-200 ${
             activeTabId === tab.id
               ? 'text-brand-600'
               : 'text-gray-500 hover:text-gray-700'

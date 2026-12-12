@@ -13,7 +13,7 @@ import { useUserNotifications } from './hooks/useUserNotifications';
 import { useServerSettingsSync } from './hooks/useServerSettingsSync';
 import { useWebSocket } from './hooks/useWebSocket';
 import { useServiceWorker } from './hooks/useServiceWorker';
-import { changeLanguage } from './i18n';
+import { changeLanguage, getCurrentLanguage, normalizeLanguage } from './i18n';
 import { AppModals } from './components/modals/AppModals';
 import { appModalLoaders } from './components/modals/appModalLoaders';
 import { loadLiveKit } from './services/livekitLoader';
@@ -70,14 +70,14 @@ function App() {
             const currentUser = await userApi.getCurrentUser();
             setUser(currentUser);
 
-            // Set language from user profile, default to Vietnamese if not set
-            const userLanguage = currentUser.language || 'vi';
+            // The profile's language wins; without one, keep the language already shown (English by default)
+            // and save it to the profile
+            const userLanguage = currentUser.language ? normalizeLanguage(currentUser.language) : getCurrentLanguage();
             changeLanguage(userLanguage);
 
-            // If user has no language set, save the default to the database
-            if (!currentUser.language) {
+            if (currentUser.language !== userLanguage) {
               try {
-                await userApi.updateLanguage('vi');
+                await userApi.updateLanguage(userLanguage);
               } catch {
                 // Language update failed silently - not critical
               }

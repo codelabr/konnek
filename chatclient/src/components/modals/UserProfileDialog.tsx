@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getIntlLocale } from '../../i18n';
 import { X, Phone, MessageCircle, UserPlus, Pencil, Check, Loader2, Tag, UserX, UserCheck } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../store/authStore';
@@ -320,7 +321,7 @@ export function UserProfileDialog() {
     if (!dateStr) return null;
     try {
       const date = new Date(dateStr);
-      return date.toLocaleDateString(i18n.language === 'vi' ? 'vi-VN' : 'en-US', {
+      return date.toLocaleDateString(getIntlLocale(i18n.language), {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
