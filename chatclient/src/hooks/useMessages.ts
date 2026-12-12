@@ -1,8 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { messageApi } from '../api/messageApi';
+import { websocketService } from '../services/websocketService';
 import { useChatStore } from '../store/chatStore';
 import type { Message, SendMessageRequest } from '../types';
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useEffect } from 'react';
 
 const EMPTY_MESSAGES: Message[] = [];
 
@@ -61,6 +62,36 @@ export function useMessages(roomId: number) {
     },
     enabled: !!roomId && roomId > 0,
   });
+
+  // Messages broadcast while the socket was down are not replayed: after a reconnect, fetch the latest page
+  // and merge it into the open room. When more were missed than one page holds, show the latest page instead.
+  useEffect(() => {
+    if (!roomId || roomId <= 0) return;
+    let cancelled = false;
+    const stop = websocketService.onReconnect(async () => {
+      const store = useChatStore.getState();
+      const current = store.pagination[roomId];
+      // Not loaded yet (the initial query covers it) or showing an older window (loadNewer covers it)
+      if (!current?.initialLoadComplete || current.isViewingHistory) return;
+      try {
+        const response = await messageApi.getMessagesWithCursor(roomId, null, 30);
+        if (cancelled) return;
+        if (!useChatStore.getState().mergeLatestMessages(roomId, response.content, response.hasMore)) {
+          useChatStore.getState().setMessages(roomId, response.content);
+          useChatStore.getState().setPagination(roomId, {
+            nextCursor: response.nextCursor,
+            hasMore: response.hasMore,
+          });
+        }
+      } catch (error) {
+        console.error('Failed to catch up on messages after reconnect:', error);
+      }
+    });
+    return () => {
+      cancelled = true;
+      stop();
+    };
+  }, [roomId]);
 
   // Load more (older) messages
   const loadMore = useCallback(async () => {

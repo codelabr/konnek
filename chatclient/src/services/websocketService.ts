@@ -21,6 +21,8 @@ class WebSocketService {
   private activeSubscriptions: Map<string, { unsubscribe: () => void }> = new Map();
   private isConnected: boolean = false;
   private connectionCallbacks: Set<ConnectionCallback> = new Set();
+  private reconnectCallbacks: Set<() => void> = new Set();
+  private hasConnected = false;
   private manualDisconnect: boolean = false;
   private reconnectTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private reconnectAttempt = 0;
@@ -84,6 +86,10 @@ class WebSocketService {
         useConnectionStore.getState().setWebSocketConnected(true);
         this.restoreSubscriptions();
         this.notifyConnectionChange(true);
+        if (this.hasConnected) {
+          this.reconnectCallbacks.forEach(cb => cb());
+        }
+        this.hasConnected = true;
         settle();
       };
 
@@ -212,6 +218,17 @@ class WebSocketService {
     callback(this.isConnected);
     return () => {
       this.connectionCallbacks.delete(callback);
+    };
+  }
+
+  /**
+   * Called after every reconnect (not the first connect). Events broadcast while the socket was down are
+   * not replayed, so listeners reload whatever they show from the REST API.
+   */
+  onReconnect(callback: () => void) {
+    this.reconnectCallbacks.add(callback);
+    return () => {
+      this.reconnectCallbacks.delete(callback);
     };
   }
 

@@ -56,6 +56,12 @@ interface ChatState {
   addMessage: (roomId: number, message: Message) => void;
   prependMessages: (roomId: number, messages: Message[]) => void;
   appendMessages: (roomId: number, messages: Message[]) => void;
+  /**
+   * Merges the latest page from the server into a loaded room: messages already shown are replaced by the
+   * server's copy (edits, reactions), newer ones are appended. Returns false when the page does not reach
+   * back to the newest loaded message (more were missed than one page holds), leaving the room unchanged.
+   */
+  mergeLatestMessages: (roomId: number, latest: Message[], hasMore: boolean) => boolean;
 
   setPagination: (roomId: number, pagination: Partial<PaginationState>) => void;
   getPagination: (roomId: number) => PaginationState;
@@ -192,8 +198,12 @@ export const useChatStore = create<ChatState>()(
 
       addMessage: (roomId, message) => set((state) => {
         const existing = state.messages[roomId] || [];
+        // A message already fetched (e.g. by the catch-up after a reconnect) is replaced, not duplicated
+        const updated = existing.some(m => m.id === message.id)
+          ? existing.map(m => (m.id === message.id ? message : m))
+          : [...existing, message];
         return {
-          messages: { ...state.messages, [roomId]: [...existing, message] },
+          messages: { ...state.messages, [roomId]: updated },
         };
       }),
 
@@ -213,6 +223,23 @@ export const useChatStore = create<ChatState>()(
           messages: { ...state.messages, [roomId]: [...existing, ...newMessages] },
         };
       }),
+
+      mergeLatestMessages: (roomId, latest, hasMore) => {
+        const existing = get().messages[roomId] || [];
+        if (latest.length === 0) return true;
+        const newestLoadedId = existing.reduce((max, m) => Math.max(max, m.id), 0);
+        const oldestFetchedId = latest.reduce((min, m) => Math.min(min, m.id), Infinity);
+        if (hasMore && oldestFetchedId > newestLoadedId) return false;
+
+        const fetched = new Map(latest.map(m => [m.id, m]));
+        const existingIds = new Set(existing.map(m => m.id));
+        const merged = [
+          ...existing.map(m => fetched.get(m.id) ?? m),
+          ...latest.filter(m => !existingIds.has(m.id)).sort((a, b) => a.id - b.id),
+        ];
+        set((state) => ({ messages: { ...state.messages, [roomId]: merged } }));
+        return true;
+      },
 
       setPagination: (roomId, pagination) => set((state) => {
         const existing = state.pagination[roomId] || {
@@ -325,7 +352,8 @@ export const useChatStore = create<ChatState>()(
       })),
 
       incrementUnread: (roomId) => set((state) => {
-        const currentCount = state.unreadCounts[roomId] || 0;
+        // The room's count comes from the server (room list) and is kept in step by every change below
+        const currentCount = state.rooms.find(r => r.id === roomId)?.unreadCount ?? state.unreadCounts[roomId] ?? 0;
         const newCount = currentCount + 1;
         return {
           unreadCounts: {
@@ -340,7 +368,8 @@ export const useChatStore = create<ChatState>()(
       }),
 
       decrementUnread: (roomId) => set((state) => {
-        const currentCount = state.unreadCounts[roomId] || 0;
+        // The room's count comes from the server (room list) and is kept in step by every change below
+        const currentCount = state.rooms.find(r => r.id === roomId)?.unreadCount ?? state.unreadCounts[roomId] ?? 0;
         const newCount = Math.max(0, currentCount - 1); // Don't go below 0
         return {
           unreadCounts: {

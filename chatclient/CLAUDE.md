@@ -23,7 +23,7 @@ End-user chat SPA at `/webchat/` (Vite base): React 19, TypeScript, Tailwind CSS
 - STOMP over a plain WebSocket to `/ws/websocket` (`services/websocketService.ts`, singleton: subscriptions, reconnect with backoff). Never add `sockjs-client`: it registers an `unload` listener that Chrome's Permissions Policy blocks. The backend has no Socket.IO.
 - STOMP heartbeats tick from a Web Worker (`TickerStrategy.Worker`) so background tabs are not dropped by RabbitMQ.
 - Offline sends queue in `usePendingMessagesStore` and retry on reconnect; errors from `/user/queue/errors` mark the message failed, and a 4xx is never retried.
-- Contacts' presence is reloaded on every (re)connect; incoming and active calls are re-checked on connect.
+- Contacts' presence is reloaded on every (re)connect; incoming and active calls are re-checked on connect. Missed broadcasts are not replayed: anything that shows server state reloads it in `websocketService.onReconnect` (the room list in `useRooms`, the open room's latest page in `useMessages`).
 - Enforce server limits everywhere text or files are produced: `maxMessageLength` (composer incl. edits, forward) and the effective upload limit (`utils/fileValidation.ts`). Server settings come from `useSettingsStore` (read via `utils/serverSettings.ts`).
 - Uploads go through `mediaApi.uploadFile` only (presigned flow with multipart fallback); never post to `/api/media/upload` directly.
 
