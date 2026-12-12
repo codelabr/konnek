@@ -332,6 +332,30 @@ button.konnek-btn-primary.is-busy::after {
 
 .konnek-forgot-link { margin-top: 16px; text-align: center; font-size: 13px; }
 
+/* Re-authentication: the account being confirmed, with a link to sign in as someone else */
+.konnek-attempted-user {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--kn-edge);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.konnek-attempted-username { font-weight: 600; overflow-wrap: anywhere; }
+
+/* A form button that looks like a link ("Cancel" on the change-password page) */
+.konnek-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--kn-brand);
+  cursor: pointer;
+}
+.konnek-link-button:hover { color: var(--kn-brand-hover); text-decoration: underline; }
+
 /* ── Messages ─────────────────────────────────────────────────────────── */
 
 .kn-alert {

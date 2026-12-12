@@ -6,11 +6,12 @@ Custom Keycloak 26 login theme for Konnek, in the Konnek blue palette. On a wide
 
 | Screen | Template | Description |
 |--------|----------|-------------|
-| Login | `login.ftl` | Username/password with remember me |
+| Login | `login.ftl` | Username/password with remember me; when Keycloak asks to sign in again (e.g. before a password change) only the password, under the known account |
 | Registration | `register.ftl` | Full sign-up form with validation |
 | Forgot Password | `login-reset-password.ftl` | Email/username reset link |
 | OTP / 2FA | `login-otp.ftl` | Authenticator code input |
 | Update Profile | `login-update-profile.ftl` | Edit name and email |
+| Change Password | `login-update-password.ftl` | New password twice, sign out other devices, Cancel back to the app (the web chat's "Change password" menu item) |
 | Error | `error.ftl` | Styled error page |
 
 ## Account console ("My account")
@@ -130,7 +131,7 @@ docker run -p 8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADM
 
 Keycloak's resource URL does not change when the theme's files do, so browsers keep the old CSS/JS. `template.ftl` appends `?v=${properties.assetVersion}`: bump `assetVersion` in `theme.properties` whenever `styles.css`, `login.js` or `img/logo.png` changes.
 
-Keycloak also keeps gzip copies of theme files in `/opt/keycloak/data/tmp/kc-gzip-cache`, which survive `docker compose restart keycloak`; browsers that accept gzip keep getting the old copy. After changing theme files, recreate the container: `docker compose up -d --force-recreate keycloak` (realm data lives in MySQL and is kept).
+Keycloak also keeps gzip copies of theme files in `/opt/keycloak/data/tmp/kc-gzip-cache`, keyed by its own version only. Both compose files mount `/opt/keycloak/data/tmp` as tmpfs, so `docker compose restart keycloak` starts with an empty cache and serves the edited files.
 
 ### Disable Theme Caching
 

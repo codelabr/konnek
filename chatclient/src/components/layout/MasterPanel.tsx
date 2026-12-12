@@ -1,13 +1,13 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MessageCircle, Users, Settings, LogOut, User, Globe, Check, ChevronRight } from 'lucide-react';
+import { MessageCircle, Users, Settings, LogOut, User, Globe, Check, ChevronRight, KeyRound } from 'lucide-react';
 import { useUIStore, type NavTab } from '../../store/uiStore';
 import { useAuthStore } from '../../store/authStore';
 import { useFriendStore } from '../../store/friendStore';
 import { Avatar } from '../common/Avatar';
 import { Tooltip } from '../common/Tooltip';
 import { Portal } from '../common/Portal';
-import { logout } from '../../services/authService';
+import { changePassword, logout } from '../../services/authService';
 import { userApi } from '../../api/userApi';
 import { LANGUAGES, isCurrentLanguage, type SupportedLanguage } from '../../i18n';
 
@@ -283,6 +283,12 @@ export function MasterPanel() {
     };
   }, [showSettingsMenu]);
 
+  const handleChangePassword = useCallback(() => {
+    setShowUserMenu(false);
+    setShowSettingsMenu(false);
+    changePassword(i18n.language);
+  }, [i18n]);
+
   const handleLogout = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     setShowUserMenu(false);
@@ -358,6 +364,13 @@ export function MasterPanel() {
                 <Settings className="w-4 h-4 text-gray-500" />
                 {t('masterPanel.settings')}
               </button>
+              <button
+                onClick={handleChangePassword}
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                <KeyRound className="w-4 h-4 text-gray-500" />
+                {t('masterPanel.changePassword')}
+              </button>
             </div>
 
             <div className="border-t border-gray-100 py-1">
@@ -424,6 +437,13 @@ export function MasterPanel() {
             >
               <Settings className="w-4 h-4 text-gray-500" />
               {t('masterPanel.settings')}
+            </button>
+            <button
+              onClick={handleChangePassword}
+              className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              <KeyRound className="w-4 h-4 text-gray-500" />
+              {t('masterPanel.changePassword')}
             </button>
 
             <div className="border-t border-gray-100 my-1" />

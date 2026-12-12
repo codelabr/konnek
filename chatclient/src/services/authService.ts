@@ -31,6 +31,35 @@ export const login = (returnUrl?: string): void => {
 };
 
 /**
+ * Open Keycloak's change-password page (backend: Keycloak's UPDATE_PASSWORD action). Keycloak asks for the current
+ * password again when the sign-in is old and checks the password policy; afterwards it returns here with
+ * `?passwordChange=success|cancelled|error` (read by `consumePasswordChangeResult`). The session stays signed in.
+ */
+export const changePassword = (language: string): void => {
+  const baseUrl = getApiBaseUrl();
+  const params = new URLSearchParams({ returnUrl: urlWithoutPasswordChangeResult(), lang: language });
+  window.location.href = `${baseUrl}/api/auth/change-password?${params}`;
+};
+
+export type PasswordChangeResult = 'success' | 'cancelled' | 'error';
+
+const PASSWORD_CHANGE_PARAM = 'passwordChange';
+
+const urlWithoutPasswordChangeResult = (): string => {
+  const url = new URL(window.location.href);
+  url.searchParams.delete(PASSWORD_CHANGE_PARAM);
+  return url.toString();
+};
+
+/** Reads the result of a change-password round trip from the URL once and removes it (no toast again on reload). */
+export const consumePasswordChangeResult = (): PasswordChangeResult | null => {
+  const value = new URL(window.location.href).searchParams.get(PASSWORD_CHANGE_PARAM);
+  if (value === null) return null;
+  window.history.replaceState(window.history.state, '', urlWithoutPasswordChangeResult());
+  return value === 'success' || value === 'cancelled' || value === 'error' ? value : null;
+};
+
+/**
  * Logout - clears session and optionally redirects to Keycloak logout
  */
 export const logout = async (fullLogout: boolean = false): Promise<void> => {
