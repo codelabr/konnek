@@ -6,14 +6,14 @@ import { Toaster, ToastBar, toast as hotToast } from 'react-hot-toast';
 import { AppLayout } from './components/layout/AppLayout';
 import { Chat } from './pages/Chat';
 import { useAuthStore } from './store/authStore';
-import { initAuth, login } from './services/authService';
+import { consumePasswordChangeResult, initAuth, login } from './services/authService';
 import { userApi } from './api/userApi';
 import { usePresence } from './hooks/usePresence';
 import { useUserNotifications } from './hooks/useUserNotifications';
 import { useServerSettingsSync } from './hooks/useServerSettingsSync';
 import { useWebSocket } from './hooks/useWebSocket';
 import { useServiceWorker } from './hooks/useServiceWorker';
-import { changeLanguage, getCurrentLanguage, normalizeLanguage } from './i18n';
+import i18n, { changeLanguage, getCurrentLanguage, normalizeLanguage } from './i18n';
 import { AppModals } from './components/modals/AppModals';
 import { appModalLoaders } from './components/modals/appModalLoaders';
 import { loadLiveKit } from './services/livekitLoader';
@@ -74,6 +74,14 @@ function App() {
             // and save it to the profile
             const userLanguage = currentUser.language ? normalizeLanguage(currentUser.language) : getCurrentLanguage();
             changeLanguage(userLanguage);
+
+            // Back from Keycloak's change-password page (authService.changePassword)
+            const passwordChange = consumePasswordChangeResult();
+            if (passwordChange === 'success') {
+              hotToast.success(i18n.t('passwordChange.success'));
+            } else if (passwordChange === 'error') {
+              hotToast.error(i18n.t('passwordChange.error'));
+            }
 
             if (currentUser.language !== userLanguage) {
               try {

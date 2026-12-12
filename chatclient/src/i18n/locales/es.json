@@ -624,6 +624,7 @@
     "chat": "Chat",
     "contacts": "Contactos",
     "settings": "Ajustes",
+    "changePassword": "Cambiar contraseña",
     "language": "Idioma",
     "signOut": "Cerrar sesión",
     "userProfile": "Perfil de usuario"
@@ -1359,5 +1360,9 @@
   },
   "memberLimit": {
     "exceeded": "Una sala puede tener como máximo {{max}} miembros ({{count}} seleccionados)."
+  },
+  "passwordChange": {
+    "success": "Tu contraseña se ha cambiado.",
+    "error": "No se pudo cambiar tu contraseña. Inténtalo de nuevo."
   }
 }

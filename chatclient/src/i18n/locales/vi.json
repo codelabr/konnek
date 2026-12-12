@@ -618,6 +618,7 @@
     "chat": "Trò chuyện",
     "contacts": "Danh bạ",
     "settings": "Cài đặt",
+    "changePassword": "Đổi mật khẩu",
     "language": "Ngôn ngữ",
     "signOut": "Đăng xuất",
     "userProfile": "Hồ sơ cá nhân"
@@ -1350,5 +1351,9 @@
   },
   "memberLimit": {
     "exceeded": "Một phòng có tối đa {{max}} thành viên (đã chọn {{count}})."
+  },
+  "passwordChange": {
+    "success": "Đã đổi mật khẩu của bạn.",
+    "error": "Không đổi được mật khẩu. Vui lòng thử lại."
   }
 }

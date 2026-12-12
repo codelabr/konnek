@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.IOException;
 import java.net.URLDecoder;
@@ -21,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -37,6 +39,7 @@ public class AuthController {
     private static final String RETURN_URL_COOKIE = "KONNEK_RETURN_URL";
     // Covers the time a user spends on the Keycloak login page
     private static final int AUTH_FLOW_COOKIE_MAX_AGE_SECONDS = 600;
+    private static final Set<String> KC_ACTION_STATUSES = Set.of("success", "cancelled", "error");
 
     private final AuthTokenService authTokenService;
     private final AuthProperties authProperties;
@@ -56,14 +59,36 @@ public class AuthController {
     ) throws IOException {
         // Clear any existing stale session cookie before starting new login
         authTokenService.clearTokenCookie(response);
+        startAuthorization(request, response, returnUrl, null, null);
+    }
 
+    /**
+     * Sends the user to Keycloak's change-password page (the UPDATE_PASSWORD application-initiated action). Keycloak
+     * asks for the current password again when the last sign-in is too old and applies the realm's password policy;
+     * the app never sees a password. The flow ends in {@link #callback}, which reports the result to the app as
+     * {@code ?passwordChange=success|cancelled|error}.
+     */
+    @GetMapping("/change-password")
+    @RateLimit(maxRequests = 10, windowSeconds = 60, key = "auth:change-password", failClosed = true)
+    public void changePassword(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            @RequestParam(required = false) String returnUrl,
+            @RequestParam(required = false) String lang
+    ) throws IOException {
+        // The current session stays: cancelling or abandoning the Keycloak page must not sign the user out
+        startAuthorization(request, response, returnUrl, AuthTokenService.UPDATE_PASSWORD_ACTION, lang);
+    }
+
+    private void startAuthorization(HttpServletRequest request, HttpServletResponse response, String returnUrl,
+                                    String kcAction, String uiLocale) throws IOException {
         // OAuth "state" is bound to this browser via a short-lived cookie and checked in the callback,
         // so an attacker cannot complete a login with their own authorization code (login CSRF)
         String state = UUID.randomUUID().toString();
         response.addHeader("Set-Cookie", shortLivedCookie(STATE_COOKIE, state));
 
         String redirectUri = getBaseUrl(request) + "/api/auth/callback";
-        String authUrl = authTokenService.getAuthorizationUrl(redirectUri, state);
+        String authUrl = authTokenService.getAuthorizationUrl(redirectUri, state, kcAction, uiLocale);
 
         // Remember where to go after login — only our own apps (no open redirect), URL-encoded so the
         // value can never inject cookie attributes
@@ -84,15 +109,17 @@ public class AuthController {
     public void callback(
             HttpServletRequest request,
             HttpServletResponse response,
-            @RequestParam String code,
+            @RequestParam(required = false) String code,
             @RequestParam(required = false) String state,
             @RequestParam(required = false) String error,
-            @RequestParam(required = false, name = "error_description") String errorDescription
+            @RequestParam(required = false, name = "error_description") String errorDescription,
+            @RequestParam(required = false, name = "kc_action_status") String kcActionStatus
     ) throws IOException {
         String expectedState = getCookieValue(request, STATE_COOKIE);
         response.addHeader("Set-Cookie", expiredCookie(STATE_COOKIE));
 
-        if (error != null) {
+        if (error != null || code == null) {
+            error = error != null ? error : "missing_code";
             log.error("OAuth2 error: {} - {}", error, errorDescription);
             response.sendRedirect(authProperties.getFrontendUrl() + "/login?error="
                     + URLEncoder.encode(error, StandardCharsets.UTF_8));
@@ -102,7 +129,9 @@ public class AuthController {
         if (state == null || expectedState == null || !MessageDigest.isEqual(
                 state.getBytes(StandardCharsets.UTF_8), expectedState.getBytes(StandardCharsets.UTF_8))) {
             log.warn("[Auth] OAuth callback rejected: state mismatch");
-            response.sendRedirect(authProperties.getFrontendUrl() + "/login?error=invalid_state");
+            // No code is exchanged here, so a user who is still signed in (e.g. pressed Back) just goes back to the app
+            response.sendRedirect(hasSession(request) ? authProperties.getFrontendUrl()
+                    : authProperties.getFrontendUrl() + "/login?error=invalid_state");
             return;
         }
 
@@ -117,12 +146,22 @@ public class AuthController {
             String returnUrl = getReturnUrlFromCookie(request);
             if (returnUrl != null) {
                 response.addHeader("Set-Cookie", expiredCookie(RETURN_URL_COOKIE));
-                response.sendRedirect(returnUrl);
-            } else {
-                // Redirect to frontend
-                response.sendRedirect(authProperties.getFrontendUrl());
             }
+            String target = returnUrl != null ? returnUrl : authProperties.getFrontendUrl();
+            // Result of a change-password flow (Keycloak's kc_action_status), for the app to show; only known values
+            if (kcActionStatus != null && KC_ACTION_STATUSES.contains(kcActionStatus)) {
+                target = UriComponentsBuilder.fromUriString(target)
+                        .queryParam("passwordChange", kcActionStatus).build().toUriString();
+            }
+            response.sendRedirect(target);
         } catch (Exception e) {
+            // Back after a finished Keycloak page makes Keycloak redirect again with the already used code: if the
+            // browser still has a session, that is not a failed sign-in
+            if (hasSession(request)) {
+                log.info("[Auth] Code exchange failed but the session is still valid, back to the app: {}", e.getMessage());
+                response.sendRedirect(authProperties.getFrontendUrl());
+                return;
+            }
             log.error("Failed to exchange code for tokens", e);
             response.sendRedirect(authProperties.getFrontendUrl() + "/login?error=token_exchange_failed");
         }
@@ -288,6 +327,10 @@ public class AuthController {
         } catch (Exception e) {
             log.debug("[Auth] Logout token not usable to close sockets: {}", e.getMessage());
         }
+    }
+
+    private boolean hasSession(HttpServletRequest request) {
+        return authTokenService.getTokenFromCookie(request).isPresent();
     }
 
     private String getReturnUrlFromCookie(HttpServletRequest request) {

@@ -161,6 +161,10 @@ services:
     volumes:
       - ../keycloak/themes/konnek:/opt/keycloak/themes/konnek:ro
       - ../keycloak/import:/opt/keycloak/data/import:ro
+    # Keycloak keeps gzipped theme files in data/tmp under a key that changes only with its version, so edited CSS/JS
+    # would still be served from there: start every container with an empty one
+    tmpfs:
+      - /opt/keycloak/data/tmp:mode=1777
     depends_on:
       mysql:
         condition: service_healthy

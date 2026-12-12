@@ -30,6 +30,7 @@ End-user chat SPA at `/webchat/` (Vite base): React 19, TypeScript, Tailwind CSS
 ## Auth
 
 - BFF: HttpOnly `KONNEK_SESSION` cookie, `withCredentials: true`, no token in JS; 401 → login redirect; session refresh every 4 minutes.
+- Change password: Keycloak's page via `GET /api/auth/change-password` (UPDATE_PASSWORD action; `authService.changePassword`), never a password form in the app. Keycloak returns through the callback with `?passwordChange=success|cancelled|error`, which `App.tsx` turns into a toast and removes from the URL.
 - No logout beacon on page unload: closing one tab must not mark the user offline everywhere. Offline comes from the socket close (backend grace period) or the heartbeat timeout; `POST /api/users/logout` is sent only on explicit logout.
 
 ## Bundle size

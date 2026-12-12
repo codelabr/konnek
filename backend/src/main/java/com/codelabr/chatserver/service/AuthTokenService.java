@@ -1,5 +1,6 @@
 package com.codelabr.chatserver.service;
 
+import com.codelabr.chatserver.util.SupportedLanguages;
 import com.codelabr.chatserver.config.AuthProperties;
 import com.codelabr.chatserver.security.DataEncryptor;
 import jakarta.servlet.http.Cookie;
@@ -34,6 +35,9 @@ import java.util.zip.Inflater;
 @RequiredArgsConstructor
 public class AuthTokenService {
 
+    /** Keycloak application-initiated action that lets a signed-in user set a new password. */
+    public static final String UPDATE_PASSWORD_ACTION = "UPDATE_PASSWORD";
+
     private final AuthProperties authProperties;
     private final ClientRegistrationRepository clientRegistrationRepository;
     private final RestTemplate restTemplate;
@@ -59,14 +63,29 @@ public class AuthTokenService {
      * Get the authorization URL for Keycloak login
      */
     public String getAuthorizationUrl(String redirectUri, String state) {
+        return getAuthorizationUrl(redirectUri, state, null, null);
+    }
+
+    /**
+     * Authorization URL that also asks Keycloak to run an application-initiated action ({@code kc_action}, e.g.
+     * {@link #UPDATE_PASSWORD_ACTION}) and to show its pages in {@code uiLocale} (only a supported language is sent).
+     */
+    public String getAuthorizationUrl(String redirectUri, String state, String kcAction, String uiLocale) {
         ClientRegistration registration = clientRegistrationRepository.findByRegistrationId("keycloak");
 
-        return registration.getProviderDetails().getAuthorizationUri() +
-                "?response_type=code" +
-                "&client_id=" + registration.getClientId() +
-                "&redirect_uri=" + URLEncoder.encode(redirectUri, StandardCharsets.UTF_8) +
-                "&scope=" + String.join("+", registration.getScopes()) +
-                "&state=" + state;
+        StringBuilder url = new StringBuilder(registration.getProviderDetails().getAuthorizationUri())
+                .append("?response_type=code")
+                .append("&client_id=").append(registration.getClientId())
+                .append("&redirect_uri=").append(URLEncoder.encode(redirectUri, StandardCharsets.UTF_8))
+                .append("&scope=").append(String.join("+", registration.getScopes()))
+                .append("&state=").append(state);
+        if (kcAction != null) {
+            url.append("&kc_action=").append(URLEncoder.encode(kcAction, StandardCharsets.UTF_8));
+        }
+        if (SupportedLanguages.isSupported(uiLocale)) {
+            url.append("&ui_locales=").append(uiLocale);
+        }
+        return url.toString();
     }
 
     /**
