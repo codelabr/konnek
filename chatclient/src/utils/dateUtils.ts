@@ -1,5 +1,5 @@
 import { format, isToday, isYesterday, isThisWeek, isThisYear } from 'date-fns';
-import { vi, enUS } from 'date-fns/locale';
+import { getDateFnsLocale } from '../i18n';
 
 /**
  * Get time format pattern based on preference
@@ -30,7 +30,7 @@ export function formatLastSeen(
 
   try {
     const date = new Date(lastSeen);
-    const locale = language === 'vi' ? vi : enUS;
+    const locale = getDateFnsLocale(language);
     const timePattern = getTimePattern(timeFormat);
 
     if (isToday(date)) {

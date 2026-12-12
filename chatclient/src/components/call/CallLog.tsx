@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatDistanceToNow, format, isToday, isYesterday, startOfDay } from 'date-fns';
-import { vi, enUS } from 'date-fns/locale';
+import { getDateFnsLocale } from '../../i18n';
 import { useCallStore } from '../../store/callStore';
 import { useAuthStore } from '../../store/authStore';
 import { useChatStore } from '../../store/chatStore';
@@ -186,7 +186,7 @@ function UnifiedCallLogItem({ call, currentUserId, onCallBack, onDeleted }: Unif
     const date = new Date(dateString);
     const now = new Date();
     const isTodayDate = date.toDateString() === now.toDateString();
-    const dateLocale = i18n.language === 'vi' ? vi : enUS;
+    const dateLocale = getDateFnsLocale(i18n.language);
 
     if (isTodayDate) {
       return format(date, 'HH:mm');
@@ -507,12 +507,12 @@ function UnifiedCallLogItem({ call, currentUserId, onCallBack, onDeleted }: Unif
 // Date separator component
 interface DateSeparatorProps {
   date: Date;
-  locale: 'vi' | 'en';
+  locale: string;
 }
 
 function DateSeparator({ date, locale }: DateSeparatorProps) {
   const { t } = useTranslation();
-  const dateLocale = locale === 'vi' ? vi : enUS;
+  const dateLocale = getDateFnsLocale(locale);
 
   const getDateLabel = (): string => {
     if (isToday(date)) {
@@ -653,7 +653,7 @@ export function CallLog({ onCallBack, className }: CallLogProps) {
 
   if (!user) return null;
 
-  const locale = i18n.language === 'vi' ? 'vi' : 'en';
+  const locale = i18n.language;
   const isInitialLoading = unifiedCallHistoryLoading && unifiedCallHistory.length === 0;
 
   return (

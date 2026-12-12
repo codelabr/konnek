@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { getApiBaseUrl } from '../../../api/axiosConfig';
 import type { Gender } from '../../../types';
+import { getIntlLocale } from '../../../i18n';
 
 // Helper to convert relative API URLs to full URLs
 export const getFullUrl = (url?: string) => {
@@ -17,7 +18,7 @@ export const formatProfileDate = (dateStr: string | undefined, language: string)
   if (!dateStr) return null;
   try {
     const date = new Date(dateStr);
-    return date.toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', {
+    return date.toLocaleDateString(getIntlLocale(language), {
       year: 'numeric',
       month: 'long',
       day: 'numeric',

@@ -6,7 +6,7 @@ import { StackedGroupAvatar } from '../common/StackedGroupAvatar';
 import { RoomContextMenu } from './RoomContextMenu';
 import type { Room } from '../../types';
 import { formatDistanceToNow } from 'date-fns';
-import { vi, enUS } from 'date-fns/locale';
+import { getDateFnsLocale } from '../../i18n';
 import { mentionsToPlainText } from '../../utils/mentions';
 import { usePresenceStore } from '../../store/presenceStore';
 import { useCallStore } from '../../store/callStore';
@@ -71,7 +71,7 @@ export function RoomListItem({ room, isActive, onClick, currentUserId }: Props) 
   }, [isDirectRoom, otherParticipant, userStatuses]);
 
   const getLocale = () => {
-    return i18n.language === 'vi' ? vi : enUS;
+    return getDateFnsLocale(i18n.language);
   };
 
   const formatTimestamp = (timestamp: string) => {

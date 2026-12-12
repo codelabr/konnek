@@ -1,5 +1,6 @@
 package com.codelabr.chatserver.service;
 
+import com.codelabr.chatserver.util.SupportedLanguages;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.PageRequest;
 import com.codelabr.chatserver.util.QueryUtils;
@@ -122,8 +123,6 @@ public class UserService {
                 });
     }
 
-    private static final String DEFAULT_LANGUAGE = "vi";
-
     private User createAndSaveUser(String keycloakId, String username, String displayName,
                                     String fallbackDisplayName, Set<User.UserRole> roles) {
         // NOTE: New users start as OFFLINE - WebSocket connection will trigger ONLINE status
@@ -135,7 +134,7 @@ public class UserService {
                 .status(User.UserStatus.OFFLINE)
                 .lastSeen(Instant.now())
                 .roles(roles)
-                .language(DEFAULT_LANGUAGE)
+                .language(SupportedLanguages.DEFAULT)
                 .build();
 
         User saved = userRepository.saveAndFlush(newUser);
@@ -367,7 +366,7 @@ public class UserService {
         if (request.gender() != null) {
             user.setGender(request.gender());
         }
-        if (request.language() != null && (request.language().equals("vi") || request.language().equals("en"))) {
+        if (SupportedLanguages.isSupported(request.language())) {
             user.setLanguage(request.language());
         }
 

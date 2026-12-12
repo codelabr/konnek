@@ -9,7 +9,7 @@ import { Tooltip } from '../common/Tooltip';
 import { Portal } from '../common/Portal';
 import { logout } from '../../services/authService';
 import { userApi } from '../../api/userApi';
-import { isCurrentLanguage, type SupportedLanguage } from '../../i18n';
+import { LANGUAGES, isCurrentLanguage, type SupportedLanguage } from '../../i18n';
 
 interface NavButtonProps {
   icon: React.ReactNode;
@@ -471,20 +471,17 @@ export function MasterPanel() {
             onMouseEnter={handleLanguageSubmenuEnter}
             onMouseLeave={handleLanguageSubmenuLeave}
           >
-            <button
-              onClick={() => handleLanguageChange('vi')}
-              className="w-full flex items-center justify-between px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-            >
-              Tiếng Việt
-              {isCurrentLanguage('vi') && <Check className="w-4 h-4 text-brand-500" />}
-            </button>
-            <button
-              onClick={() => handleLanguageChange('en')}
-              className="w-full flex items-center justify-between px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-            >
-              English
-              {isCurrentLanguage('en') && <Check className="w-4 h-4 text-brand-500" />}
-            </button>
+            {LANGUAGES.map((language) => (
+              <button
+                key={language.code}
+                lang={language.code}
+                onClick={() => handleLanguageChange(language.code)}
+                className="w-full flex items-center justify-between px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                {language.nativeName}
+                {isCurrentLanguage(language.code) && <Check className="w-4 h-4 text-brand-500" />}
+              </button>
+            ))}
           </div>
         </Portal>
       )}

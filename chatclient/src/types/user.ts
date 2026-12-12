@@ -16,7 +16,7 @@ export interface User {
   status: UserStatus;
   lastSeen?: string;
   roles: UserRole[];
-  language?: 'vi' | 'en';
+  language?: string; // 'en' | 'es' | 'vi' (see LANGUAGES in i18n/index.ts)
 }
 
 export type UserStatus = 'ONLINE' | 'OFFLINE' | 'AWAY';

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getIntlLocale } from '../../i18n';
 
 interface DateSeparatorProps {
   date: Date;
@@ -29,7 +30,7 @@ export function DateSeparator({ date }: DateSeparatorProps) {
     }
 
     // Format as localized date
-    return date.toLocaleDateString(i18n.language === 'vi' ? 'vi-VN' : 'en-US', {
+    return date.toLocaleDateString(getIntlLocale(i18n.language), {
       weekday: 'long',
       year: 'numeric',
       month: 'long',

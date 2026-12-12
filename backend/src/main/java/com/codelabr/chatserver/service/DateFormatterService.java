@@ -1,5 +1,6 @@
 package com.codelabr.chatserver.service;
 
+import com.codelabr.chatserver.util.SupportedLanguages;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -13,13 +14,13 @@ public class DateFormatterService {
 
     private static final ZoneId DEFAULT_ZONE = ZoneId.systemDefault();
 
+    private static final DateTimeFormatter ENGLISH_DATE = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter SPANISH_DATE =
+            DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es"));
+
     /**
-     * Format a date label based on the user's language preference.
+     * Format a date label in the user's language ({@link SupportedLanguages}; anything else is English).
      * Returns "Today", "Yesterday", or a full date string.
-     *
-     * @param instant  The instant to format
-     * @param language The user's language ("vi" or "en")
-     * @return Formatted date label
      */
     public String formatDateLabel(Instant instant, String language) {
         if (instant == null) {
@@ -28,36 +29,34 @@ public class DateFormatterService {
 
         LocalDate date = instant.atZone(DEFAULT_ZONE).toLocalDate();
         LocalDate today = LocalDate.now(DEFAULT_ZONE);
-        LocalDate yesterday = today.minusDays(1);
-
-        boolean isVietnamese = "vi".equalsIgnoreCase(language);
+        String lang = SupportedLanguages.orDefault(language);
 
         if (date.equals(today)) {
-            return isVietnamese ? "Hôm nay" : "Today";
-        } else if (date.equals(yesterday)) {
-            return isVietnamese ? "Hôm qua" : "Yesterday";
-        } else {
-            return formatFullDate(date, language);
+            return switch (lang) {
+                case "vi" -> "Hôm nay";
+                case "es" -> "Hoy";
+                default -> "Today";
+            };
         }
+        if (date.equals(today.minusDays(1))) {
+            return switch (lang) {
+                case "vi" -> "Hôm qua";
+                case "es" -> "Ayer";
+                default -> "Yesterday";
+            };
+        }
+        return formatFullDate(date, lang);
     }
 
     /**
-     * Format a full date string based on language.
-     * Vietnamese: "15 tháng 1, 2025"
-     * English: "January 15, 2025"
+     * Full date: "January 15, 2025", "15 de enero de 2025", "15 tháng 1, 2025".
      */
     private String formatFullDate(LocalDate date, String language) {
-        if ("vi".equalsIgnoreCase(language)) {
-            // Vietnamese format: "15 tháng 1, 2025"
-            return String.format("%d tháng %d, %d",
-                    date.getDayOfMonth(),
-                    date.getMonthValue(),
-                    date.getYear());
-        } else {
-            // English format: "January 15, 2025"
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.ENGLISH);
-            return date.format(formatter);
-        }
+        return switch (language) {
+            case "vi" -> String.format("%d tháng %d, %d", date.getDayOfMonth(), date.getMonthValue(), date.getYear());
+            case "es" -> date.format(SPANISH_DATE);
+            default -> date.format(ENGLISH_DATE);
+        };
     }
 
     /**

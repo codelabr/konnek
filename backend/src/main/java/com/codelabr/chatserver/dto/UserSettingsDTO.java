@@ -1,5 +1,6 @@
 package com.codelabr.chatserver.dto;
 
+import com.codelabr.chatserver.util.SupportedLanguages;
 import com.codelabr.chatserver.domain.UserSettings;
 import lombok.*;
 
@@ -120,7 +121,7 @@ public class UserSettingsDTO {
                 .shareAudioOnScreenShare(false)
                 .reconnectTimeoutSeconds(30)
                 // Language
-                .language(language != null ? language : "en")
+                .language(SupportedLanguages.orDefault(language))
                 .build();
     }
 

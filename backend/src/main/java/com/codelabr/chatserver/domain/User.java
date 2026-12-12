@@ -74,7 +74,7 @@ public class User extends BaseEntity {
     private Instant lastSeen;
 
     @Column(length = 5)
-    private String language; // 'vi' or 'en'
+    private String language; // SupportedLanguages.CODES
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))

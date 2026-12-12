@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getIntlLocale } from '../../i18n';
 import { Hash, Users, Calendar, Loader2 } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { useChatStore } from '../../store/chatStore';
@@ -147,7 +148,7 @@ export function RoomInfoModal() {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString(i18n.language, {
+    return date.toLocaleDateString(getIntlLocale(i18n.language), {
       year: 'numeric',
       month: 'long',
       day: 'numeric',

@@ -17,6 +17,7 @@ import { useSettingsStore, type LocalSettings, type UserSettings } from '../../s
 import { DraggableDialog } from '../common/DraggableDialog';
 import { CustomSelect } from '../common/CustomSelect';
 import { notificationService } from '../../services/notificationService';
+import { DEFAULT_LANGUAGE, LANGUAGES } from '../../i18n';
 
 // Category definitions
 type SettingsCategory = 'appearance' | 'notifications' | 'chat' | 'privacy' | 'language' | 'media' | 'calls';
@@ -175,7 +176,7 @@ export function SettingsDialog() {
       dataSaverMode: false,
       shareAudioOnScreenShare: false,
       reconnectTimeoutSeconds: 30,
-      language: 'vi',
+      language: DEFAULT_LANGUAGE,
     };
 
     setDraft({ local: defaultLocal, synced: defaultSynced });
@@ -529,10 +530,7 @@ export function SettingsDialog() {
               t('settings.language.language'),
               t('settings.language.languageDescription'),
               draft.synced.language,
-              [
-                { value: 'en', label: 'English' },
-                { value: 'vi', label: 'Tiếng Việt' },
-              ],
+              LANGUAGES.map((language) => ({ value: language.code, label: language.nativeName })),
               (v) => updateSyncedDraft('language', v)
             )}
           </div>

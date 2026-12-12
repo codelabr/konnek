@@ -1,5 +1,6 @@
 import apiClient from './axiosConfig';
 import type { User, Gender } from '../types';
+import type { SupportedLanguage } from '../i18n';
 
 export const userApi = {
   getCurrentUser: async (): Promise<User> => {
@@ -43,7 +44,7 @@ export const userApi = {
     email?: string;
     dateOfBirth?: string;
     gender?: Gender;
-    language?: 'vi' | 'en';
+    language?: SupportedLanguage;
   }): Promise<User> => {
     const response = await apiClient.put('/users/me', data);
     return response.data;
@@ -59,7 +60,7 @@ export const userApi = {
     return response.data;
   },
 
-  updateLanguage: async (language: 'vi' | 'en'): Promise<User> => {
+  updateLanguage: async (language: SupportedLanguage): Promise<User> => {
     const response = await apiClient.put('/users/me', { language });
     return response.data;
   },
