@@ -52,6 +52,8 @@ public class AuditService {
     public static final String ROOM_UNARCHIVED = "ROOM_UNARCHIVED";
     public static final String ROOM_DELETED = "ROOM_DELETED";
     public static final String MEDIA_VIEWED = "MEDIA_VIEWED";
+    public static final String ROOM_SUMMARIES_DISABLED = "ROOM_SUMMARIES_DISABLED";
+    public static final String ROOM_SUMMARIES_ENABLED = "ROOM_SUMMARIES_ENABLED";
 
     private static final int MAX_PAGE_SIZE = 100;
 
