@@ -263,6 +263,11 @@ services:
       SERVER_ADDRESS: 0.0.0.0
       MEILI_URL: http://meilisearch:7700
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      # Room summaries: an OpenAI-compatible LLM endpoint; empty turns summaries off.
+      # With the `llm` profile: LLM_BASE_URL=http://ollama:11434/v1
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b-instruct}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-none}
       STOMP_RELAY_HOST: rabbitmq
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_USER}
@@ -307,6 +312,47 @@ services:
       backend:
         condition: service_healthy
 
+  # --- Room summaries LLM (optional): docker compose --profile llm up -d -----------------------------------
+  # Reachable only on the Docker network; Caddy never routes to it. Set LLM_BASE_URL=http://ollama:11434/v1.
+  ollama:
+    image: ollama/ollama:0.40.22
+    profiles: ["llm"]
+    restart: unless-stopped
+    environment:
+      # The OpenAI-compatible API ignores per-request options, so the context window and keep-alive are set here
+      OLLAMA_CONTEXT_LENGTH: ${LLM_CONTEXT_TOKENS:-16384}
+      OLLAMA_KEEP_ALIVE: 30m
+      # Requests served at once: the total LLM_MAX_CONCURRENCY across worker nodes
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    # NVIDIA GPU (needs the NVIDIA Container Toolkit on the host): uncomment
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # One-shot: downloads LLM_MODEL into the models volume (a no-op once it is there)
+  ollama-pull:
+    image: ollama/ollama:0.40.22
+    profiles: ["llm"]
+    restart: "no"
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${LLM_MODEL:-qwen2.5:7b-instruct}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
 volumes:
   caddy_data:
   caddy_config:
@@ -316,3 +362,4 @@ volumes:
   rabbitmq_data:
   meili_data:
   backend_logs:
+  ollama_models:
