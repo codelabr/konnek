@@ -11,6 +11,8 @@ export interface ClientSettings {
   maxFileUploadSizeBytes: number;
   maxRoomMembers: number;
   maxRoomsPerUser: number;
+  /** Room summaries are on for the server and an LLM is configured */
+  summariesAvailable?: boolean;
 }
 
 // Enums matching backend
@@ -57,6 +59,12 @@ export interface UserSettings {
 
   // Language
   language: string;
+
+  // Room summaries: shown only for the room types switched on here
+  summaryEnabled: boolean;
+  summaryDirect: boolean;
+  summaryGroup: boolean;
+  summaryChannel: boolean;
 }
 
 export const settingsApi = {

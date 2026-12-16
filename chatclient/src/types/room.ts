@@ -32,6 +32,8 @@ export interface Room {
   description?: string;
   isEncrypted: boolean;
   isArchived: boolean;
+  /** Room summaries are turned off for this room */
+  summariesDisabled?: boolean;
   createdBy: User;
   participants: User[];
   createdAt: string;

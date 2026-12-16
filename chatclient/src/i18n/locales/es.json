@@ -261,7 +261,8 @@
       "privacy": "Privacidad",
       "language": "Idioma",
       "media": "Multimedia",
-      "calls": "Llamadas"
+      "calls": "Llamadas",
+      "summaries": "Resúmenes"
     },
     "appearance": {
       "fontSize": "Tamaño de fuente",
@@ -370,6 +371,18 @@
       "shareAudioOnScreenShareDescription": "Incluir el audio del sistema al compartir tu pantalla",
       "reconnectTimeout": "Tiempo de espera de reconexión",
       "reconnectTimeoutDescription": "Cuánto esperar la reconexión si se pierde la conexión"
+    },
+    "summaries": {
+      "enable": "Mostrar resúmenes de salas",
+      "enableDescription": "Una IA local resume las conversaciones en segundo plano para que te pongas al día con lo que te perdiste. Solo resume; no puedes conversar con ella.",
+      "rooms": "Resumir",
+      "roomsAll": "Todas las salas",
+      "roomsOnly": "Solo estas salas",
+      "direct": "Mensajes directos",
+      "group": "Grupos privados",
+      "channel": "Canales públicos a los que te uniste",
+      "chooseOne": "Elige al menos un tipo de sala.",
+      "privacy": "Los resúmenes se comparten con los demás miembros de la sala que también los activaron. Quien creó un grupo o canal puede desactivarlos para esa sala."
     }
   },
   "language": {
@@ -1364,5 +1377,59 @@
   "passwordChange": {
     "success": "Tu contraseña se ha cambiado.",
     "error": "No se pudo cambiar tu contraseña. Inténtalo de nuevo."
+  },
+  "summary": {
+    "open": "Resumen de la sala",
+    "title": "Resumen",
+    "close": "Cerrar",
+    "summarizeNow": "Resumir ahora",
+    "summarizing": "Resumiendo…",
+    "upToDate": "Al día",
+    "availableIn_one": "Disponible en {{count}} min",
+    "availableIn_many": "Disponible en {{count}} min",
+    "availableIn_other": "Disponible en {{count}} min",
+    "remaining": "Quedan {{hour}} esta hora, {{day}} hoy",
+    "queued": "Resumen solicitado. Aparecerá aquí en un momento.",
+    "nothingNew": "No hay nada nuevo que resumir.",
+    "limitReached": "Alcanzaste el límite de solicitudes de resumen. Inténtalo más tarde.",
+    "cooldown": "Esta sala se resumió hace un momento. Inténtalo más tarde.",
+    "busy": "Los resúmenes están ocupados. Inténtalo en breve.",
+    "unavailable": "Los resúmenes no están disponibles en este momento.",
+    "requestFailed": "No se pudo solicitar un resumen.",
+    "pending_one": "{{count}} mensaje nuevo desde el último resumen",
+    "pending_many": "{{count}} mensajes nuevos desde el último resumen",
+    "pending_other": "{{count}} mensajes nuevos desde el último resumen",
+    "nextAround": "próximo resumen hacia las {{time}}",
+    "messages_one": "{{count}} mensaje",
+    "messages_many": "{{count}} mensajes",
+    "messages_other": "{{count}} mensajes",
+    "topics": "Temas",
+    "decisions": "Decisiones",
+    "actionItems": "Tareas",
+    "openQuestions": "Preguntas abiertas",
+    "due": "para {{due}}",
+    "jump": "Ir a los mensajes",
+    "footer": "Generado por IA, puede ser inexacto.",
+    "newSummary": "Nuevo resumen",
+    "loadOlder": "Cargar resúmenes anteriores",
+    "emptyTitle": "Aún no hay resumen",
+    "emptyDescription": "Aparecerá un resumen aquí cuando la sala tenga suficientes mensajes nuevos.",
+    "offTitle": "Los resúmenes están desactivados",
+    "offForUser": "Activa los resúmenes para este tipo de sala en Ajustes → Resúmenes.",
+    "openSettings": "Abrir ajustes",
+    "roomOff": "Los resúmenes están desactivados en esta sala.",
+    "unavailableTitle": "Los resúmenes no están disponibles",
+    "loadError": "No se pudieron cargar los resúmenes.",
+    "retry": "Reintentar",
+    "missedTitle_one": "Te perdiste {{count}} mensaje",
+    "missedTitle_many": "Te perdiste {{count}} mensajes",
+    "missedTitle_other": "Te perdiste {{count}} mensajes",
+    "openSummary": "Abrir resumen",
+    "dismiss": "Descartar",
+    "roomToggle": "Permitir resúmenes en esta sala",
+    "roomToggleDescription": "Los miembros que activaron los resúmenes pueden leer un resumen de esta sala.",
+    "roomToggleConfirm": "¿Desactivar los resúmenes en esta sala? Los resúmenes existentes se eliminan para todos.",
+    "turnOff": "Desactivar",
+    "roomToggleError": "No se pudo cambiar el ajuste de resúmenes."
   }
 }

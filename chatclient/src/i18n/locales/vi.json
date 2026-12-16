@@ -257,7 +257,8 @@
       "privacy": "Quyền riêng tư",
       "language": "Ngôn ngữ",
       "media": "Thư viện",
-      "calls": "Cuộc gọi"
+      "calls": "Cuộc gọi",
+      "summaries": "Tóm tắt"
     },
     "appearance": {
       "fontSize": "Cỡ chữ",
@@ -366,6 +367,18 @@
       "shareAudioOnScreenShareDescription": "Bao gồm âm thanh hệ thống khi chia sẻ màn hình",
       "reconnectTimeout": "Thời gian chờ kết nối lại",
       "reconnectTimeoutDescription": "Thời gian chờ kết nối lại nếu bị ngắt kết nối"
+    },
+    "summaries": {
+      "enable": "Hiển thị tóm tắt cuộc trò chuyện",
+      "enableDescription": "Một AI chạy nội bộ tóm tắt các cuộc trò chuyện ở chế độ nền để bạn nắm được những gì đã bỏ lỡ. AI chỉ tóm tắt, bạn không thể trò chuyện với nó.",
+      "rooms": "Tóm tắt",
+      "roomsAll": "Tất cả phòng",
+      "roomsOnly": "Chỉ các phòng sau",
+      "direct": "Tin nhắn trực tiếp",
+      "group": "Nhóm riêng tư",
+      "channel": "Kênh công khai đã tham gia",
+      "chooseOne": "Chọn ít nhất một loại phòng.",
+      "privacy": "Bản tóm tắt được chia sẻ với các thành viên khác trong phòng cũng bật tính năng này. Người tạo nhóm hoặc kênh có thể tắt tóm tắt cho phòng đó."
     }
   },
   "language": {
@@ -1355,5 +1368,55 @@
   "passwordChange": {
     "success": "Đã đổi mật khẩu của bạn.",
     "error": "Không đổi được mật khẩu. Vui lòng thử lại."
+  },
+  "summary": {
+    "open": "Tóm tắt phòng",
+    "title": "Tóm tắt",
+    "close": "Đóng",
+    "summarizeNow": "Tóm tắt ngay",
+    "summarizing": "Đang tóm tắt…",
+    "upToDate": "Đã cập nhật",
+    "availableIn_one": "Có thể dùng sau {{count}} phút",
+    "availableIn_other": "Có thể dùng sau {{count}} phút",
+    "remaining": "Còn {{hour}} lần trong giờ này, {{day}} lần hôm nay",
+    "queued": "Đã gửi yêu cầu. Bản tóm tắt sẽ xuất hiện ở đây trong giây lát.",
+    "nothingNew": "Không có gì mới để tóm tắt.",
+    "limitReached": "Bạn đã dùng hết lượt yêu cầu tóm tắt. Vui lòng thử lại sau.",
+    "cooldown": "Phòng này vừa được tóm tắt. Vui lòng thử lại sau.",
+    "busy": "Hệ thống tóm tắt đang bận. Vui lòng thử lại sau ít phút.",
+    "unavailable": "Tính năng tóm tắt hiện không khả dụng.",
+    "requestFailed": "Không thể yêu cầu tóm tắt.",
+    "pending_one": "{{count}} tin nhắn mới từ lần tóm tắt trước",
+    "pending_other": "{{count}} tin nhắn mới từ lần tóm tắt trước",
+    "nextAround": "lần tóm tắt tiếp theo khoảng {{time}}",
+    "messages_one": "{{count}} tin nhắn",
+    "messages_other": "{{count}} tin nhắn",
+    "topics": "Chủ đề",
+    "decisions": "Quyết định",
+    "actionItems": "Việc cần làm",
+    "openQuestions": "Câu hỏi còn mở",
+    "due": "hạn {{due}}",
+    "jump": "Đi tới tin nhắn",
+    "footer": "Do AI tạo, có thể không chính xác.",
+    "newSummary": "Có tóm tắt mới",
+    "loadOlder": "Xem tóm tắt cũ hơn",
+    "emptyTitle": "Chưa có tóm tắt",
+    "emptyDescription": "Bản tóm tắt sẽ xuất hiện khi phòng có đủ tin nhắn mới.",
+    "offTitle": "Tóm tắt đang tắt",
+    "offForUser": "Bật tóm tắt cho loại phòng này trong Cài đặt → Tóm tắt.",
+    "openSettings": "Mở cài đặt",
+    "roomOff": "Tóm tắt đã bị tắt cho phòng này.",
+    "unavailableTitle": "Tính năng tóm tắt không khả dụng",
+    "loadError": "Không thể tải bản tóm tắt.",
+    "retry": "Thử lại",
+    "missedTitle_one": "Bạn đã bỏ lỡ {{count}} tin nhắn",
+    "missedTitle_other": "Bạn đã bỏ lỡ {{count}} tin nhắn",
+    "openSummary": "Mở tóm tắt",
+    "dismiss": "Ẩn",
+    "roomToggle": "Cho phép tóm tắt trong phòng này",
+    "roomToggleDescription": "Các thành viên đã bật tóm tắt có thể đọc bản tóm tắt của phòng này.",
+    "roomToggleConfirm": "Tắt tóm tắt cho phòng này? Các bản tóm tắt hiện có sẽ bị xóa với mọi người.",
+    "turnOff": "Tắt",
+    "roomToggleError": "Không thể thay đổi cài đặt tóm tắt."
   }
 }
