@@ -74,6 +74,11 @@ public class Room extends BaseEntity {
     @Builder.Default
     private Boolean isPublic = false;
 
+    /** Per-room opt-out of LLM summaries (set by a DM participant, the room creator or an admin). */
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean summariesDisabled = false;
+
     @Column(name = "font_style")
     private String fontStyle;
 

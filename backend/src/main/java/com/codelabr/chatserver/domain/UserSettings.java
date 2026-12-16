@@ -118,6 +118,24 @@ public class UserSettings extends BaseEntity {
     @Builder.Default
     private Integer reconnectTimeoutSeconds = 30; // How long to wait for reconnection
 
+    // ===== Summaries =====
+    /** Room summaries by the local LLM; off until the user turns them on. */
+    @Column(columnDefinition = "BOOLEAN DEFAULT FALSE")
+    @Builder.Default
+    private Boolean summaryEnabled = false;
+
+    @Column(columnDefinition = "BOOLEAN DEFAULT TRUE")
+    @Builder.Default
+    private Boolean summaryDirect = true; // Direct messages
+
+    @Column(columnDefinition = "BOOLEAN DEFAULT TRUE")
+    @Builder.Default
+    private Boolean summaryGroup = true; // Private groups
+
+    @Column(columnDefinition = "BOOLEAN DEFAULT TRUE")
+    @Builder.Default
+    private Boolean summaryChannel = true; // Joined public channels
+
     // ===== Enums =====
     public enum ImageQuality {
         ORIGINAL, STANDARD
