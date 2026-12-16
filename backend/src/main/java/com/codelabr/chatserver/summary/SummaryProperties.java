@@ -38,6 +38,13 @@ public class SummaryProperties {
     @Value("${app.summary.llm.context-tokens:16384}")
     private int contextTokens;
 
+    /**
+     * OpenAI {@code reasoning_effort}; "none" keeps reasoning models (qwen3, deepseek-r1) from thinking at length
+     * before the JSON answer. Blank leaves the parameter out, for servers that reject it.
+     */
+    @Value("${app.summary.llm.reasoning-effort:none}")
+    private String reasoningEffort;
+
     /** An LLM endpoint is configured; without one the feature is unavailable. */
     public boolean isLlmConfigured() {
         return baseUrl != null && !baseUrl.isBlank();

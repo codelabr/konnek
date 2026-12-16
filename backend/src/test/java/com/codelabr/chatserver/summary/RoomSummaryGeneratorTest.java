@@ -49,7 +49,7 @@ class RoomSummaryGeneratorTest {
     private final SummaryJobPublisher publisher = mock(SummaryJobPublisher.class);
     private final SummaryCircuitBreaker circuitBreaker = mock(SummaryCircuitBreaker.class);
     private final SettingsService settingsService = mock(SettingsService.class);
-    private final SummaryProperties properties = new SummaryProperties("http://llm/v1", "m", "", 1000, 1000, 1, 16384);
+    private final SummaryProperties properties = new SummaryProperties("http://llm/v1", "m", "", 1000, 1000, 1, 16384, "none");
     private final MessageRepository messages = mock(MessageRepository.class);
     private final RoomSummarySegmentRepository segments = mock(RoomSummarySegmentRepository.class);
     private final RoomSummaryStateRepository states = mock(RoomSummaryStateRepository.class);

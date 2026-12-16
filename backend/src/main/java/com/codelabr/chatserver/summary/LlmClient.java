@@ -85,6 +85,9 @@ public class LlmClient {
         body.put("temperature", TEMPERATURE);
         body.put("max_tokens", maxTokens);
         body.put("stream", false);
+        if (properties.getReasoningEffort() != null && !properties.getReasoningEffort().isBlank()) {
+            body.put("reasoning_effort", properties.getReasoningEffort());
+        }
         body.put("response_format", Map.of(
                 "type", "json_schema",
                 "json_schema", Map.of("name", schemaName, "strict", true, "schema", jsonSchema)));

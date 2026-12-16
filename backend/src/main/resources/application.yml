@@ -251,6 +251,9 @@ app:
       max-concurrency: ${LLM_MAX_CONCURRENCY:1}
       # Context window requested per call (Ollama num_ctx); the transcript is cut to fit
       context-tokens: ${LLM_CONTEXT_TOKENS:16384}
+      # OpenAI reasoning_effort: "none" stops reasoning models (qwen3, deepseek-r1) from thinking before the
+      # JSON answer, which can take minutes; empty leaves it out for servers that reject the parameter
+      reasoning-effort: ${LLM_REASONING_EFFORT:none}
 
   security:
     # AES-256 key (base64 of 32 bytes) for encrypting sensitive columns such as SIP passwords.

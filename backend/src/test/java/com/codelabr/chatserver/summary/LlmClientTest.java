@@ -28,9 +28,14 @@ class LlmClientTest {
     private MockRestServiceServer server;
 
     private LlmClient client(String baseUrl, String apiKey, String model) {
+        return client(baseUrl, apiKey, model, "none");
+    }
+
+    private LlmClient client(String baseUrl, String apiKey, String model, String reasoningEffort) {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
-        return new LlmClient(new SummaryProperties(baseUrl, model, apiKey, 1000, 1000, 1, 16384), builder);
+        return new LlmClient(
+                new SummaryProperties(baseUrl, model, apiKey, 1000, 1000, 1, 16384, reasoningEffort), builder);
     }
 
     @Test
@@ -45,6 +50,7 @@ class LlmClientTest {
                 .andExpect(jsonPath("$.response_format.type").value("json_schema"))
                 .andExpect(jsonPath("$.response_format.json_schema.name").value("room_summary"))
                 .andExpect(jsonPath("$.max_tokens").value(800))
+                .andExpect(jsonPath("$.reasoning_effort").value("none"))
                 .andRespond(withSuccess("""
                         {"model":"qwen2.5:7b-instruct","choices":[{"message":{"role":"assistant",
                         "content":"{\\"overview\\":\\"ok\\"}"},"finish_reason":"stop"}],
@@ -57,6 +63,20 @@ class LlmClientTest {
         assertThat(completion.inputTokens()).isEqualTo(1200);
         assertThat(completion.outputTokens()).isEqualTo(80);
         assertThat(completion.truncated()).isFalse();
+        server.verify();
+    }
+
+    @Test
+    void aBlankReasoningEffortIsLeftOutOfTheRequest() {
+        LlmClient client = client("http://ollama:11434/v1", "", "m", "");
+        server.expect(requestTo("http://ollama:11434/v1/chat/completions"))
+                .andExpect(jsonPath("$.reasoning_effort").doesNotExist())
+                .andRespond(withSuccess("""
+                        {"choices":[{"message":{"content":"{}"},"finish_reason":"stop"}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        client.complete("system", "transcript", "room_summary", SCHEMA, 800);
+
         server.verify();
     }
 
