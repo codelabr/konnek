@@ -3,6 +3,9 @@ package com.codelabr.chatserver.service;
 import com.codelabr.chatserver.domain.Message;
 import com.codelabr.chatserver.domain.User;
 import com.codelabr.chatserver.dto.MessageDTO;
+import com.codelabr.chatserver.exception.AccessDeniedException;
+import com.codelabr.chatserver.exception.BusinessRuleException;
+import com.codelabr.chatserver.exception.ResourceNotFoundException;
 import com.codelabr.chatserver.repository.MessageRepository;
 import com.codelabr.chatserver.repository.RoomRepository;
 import com.codelabr.chatserver.websocket.model.WebSocketMessage;
@@ -32,11 +35,11 @@ public class PinMessageService {
     public MessageDTO pinMessage(String keycloakId, Long messageId) {
         User user = userService.findByKeycloakId(keycloakId);
         Message message = messageRepository.findById(messageId)
-                .orElseThrow(() -> new RuntimeException("Message not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Message", messageId));
 
         // Verify user is in room
         if (!roomMembershipService.isMember(message.getRoom().getId(), user.getId())) {
-            throw new RuntimeException("User not in room");
+            throw new AccessDeniedException("NOT_ROOM_MEMBER", "You are not a member of this room");
         }
 
         // Check if already pinned
@@ -47,7 +50,7 @@ public class PinMessageService {
         // Check max pins limit
         long pinnedCount = messageRepository.countPinnedByRoomId(message.getRoom().getId(), user.getId());
         if (pinnedCount >= MAX_PINNED_PER_ROOM) {
-            throw new RuntimeException("Maximum pinned messages limit reached");
+            throw new BusinessRuleException("PIN_LIMIT_REACHED", "A room can have at most " + MAX_PINNED_PER_ROOM + " pinned messages");
         }
 
         message.setIsPinned(true);
@@ -69,11 +72,11 @@ public class PinMessageService {
     public void unpinMessage(String keycloakId, Long messageId) {
         User user = userService.findByKeycloakId(keycloakId);
         Message message = messageRepository.findById(messageId)
-                .orElseThrow(() -> new RuntimeException("Message not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Message", messageId));
 
         // Verify user is in room
         if (!roomMembershipService.isMember(message.getRoom().getId(), user.getId())) {
-            throw new RuntimeException("User not in room");
+            throw new AccessDeniedException("NOT_ROOM_MEMBER", "You are not a member of this room");
         }
 
         if (!message.getIsPinned()) {
@@ -99,7 +102,7 @@ public class PinMessageService {
 
         // Verify user is in room
         if (!roomMembershipService.isMember(roomId, user.getId())) {
-            throw new RuntimeException("User not in room");
+            throw new AccessDeniedException("NOT_ROOM_MEMBER", "You are not a member of this room");
         }
 
         return messageRepository.findPinnedByRoomId(roomId, user.getId()).stream()
