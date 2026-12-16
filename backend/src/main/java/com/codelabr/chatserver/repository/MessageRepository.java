@@ -428,6 +428,15 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     long countSummarizableBetween(@Param("roomId") Long roomId, @Param("fromId") Long fromId,
                                   @Param("toId") Long toId);
 
+    /** First summarizable message in {@code (fromId, toId]}: where "Jump to messages" lands. */
+    @Query("""
+            SELECT MIN(m.id) FROM Message m
+            WHERE m.room.id = :roomId AND m.id > :fromId AND m.id <= :toId AND m.isDeleted = false
+              AND m.type <> com.codelabr.chatserver.domain.Message.MessageType.SYSTEM
+            """)
+    Long findFirstSummarizableId(@Param("roomId") Long roomId, @Param("fromId") Long fromId,
+                                 @Param("toId") Long toId);
+
     /**
      * Messages of {@code (afterId, upToId]} that are not withdrawn, in id order, with their senders; SYSTEM messages
      * are included so a segment's range covers them (the transcript leaves them out).

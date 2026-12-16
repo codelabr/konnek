@@ -23,6 +23,8 @@ public class RoomDTO {
     private Boolean isEncrypted;
     private Boolean isArchived;
     private Boolean isPublic;
+    /** Room summaries are turned off for this room (per-room switch). */
+    private Boolean summariesDisabled;
     private String fontStyle;
     private UserDTO createdBy;
     private List<UserDTO> participants;
@@ -65,6 +67,7 @@ public class RoomDTO {
                 .isEncrypted(room.getIsEncrypted())
                 .isArchived(room.getIsArchived())
                 .isPublic(room.getIsPublic())
+                .summariesDisabled(Boolean.TRUE.equals(room.getSummariesDisabled()))
                 .fontStyle(room.getFontStyle())
                 .createdBy(UserDTO.fromEntity(room.getCreatedBy()))
                 .participants(room.getParticipants().stream()

@@ -20,6 +20,8 @@ public class RoomSummarySegmentDTO {
     private Long roomId;
     private Long fromMessageId;
     private Long toMessageId;
+    /** First message of the segment the member can open ("Jump to messages"); null when none is left. */
+    private Long firstMessageId;
     private Instant firstMessageAt;
     private Instant lastMessageAt;
     private Integer messageCount;

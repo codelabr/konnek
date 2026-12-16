@@ -68,6 +68,7 @@ class RoomSummaryQueryServiceTest {
 
     @Test
     void pagesFromTheClearedHistoryWithACursor() {
+        when(messages.findFirstSummarizableId(ROOM, 40L, 50L)).thenReturn(41L);
         when(segments.findVisible(ROOM, 15L, Long.MAX_VALUE, PageRequest.of(0, 3)))
                 .thenReturn(List.of(segment(50), segment(40), segment(30)));
 
@@ -75,6 +76,7 @@ class RoomSummaryQueryServiceTest {
 
         assertThat(page.getSegments()).hasSize(2);
         assertThat(page.getNextCursor()).isEqualTo(40L);
+        assertThat(page.getSegments().getFirst().getFirstMessageId()).isEqualTo(41L);
         assertThat(page.getState().isEnabledForUser()).isTrue();
     }
 

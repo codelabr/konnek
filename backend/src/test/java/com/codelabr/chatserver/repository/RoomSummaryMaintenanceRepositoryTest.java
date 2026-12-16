@@ -54,6 +54,8 @@ class RoomSummaryMaintenanceRepositoryTest extends AbstractMySqlRepositoryTest {
 
         assertThat(messages.countSummarizableBetween(room, m1 - 1, m2)).isEqualTo(1);
         assertThat(messages.countSummarizableBetween(room, m1, m2)).isZero();
+        assertThat(messages.findFirstSummarizableId(room, m1 - 1, m2)).isEqualTo(m1);
+        assertThat(messages.findFirstSummarizableId(room, m1, m2)).isNull();
     }
 
     @Test

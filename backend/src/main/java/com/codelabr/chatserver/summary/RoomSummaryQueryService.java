@@ -59,7 +59,7 @@ public class RoomSummaryQueryService {
         boolean more = rows.size() > size;
         List<RoomSummarySegment> page = more ? rows.subList(0, size) : rows;
         return RoomSummaryPageDTO.builder()
-                .segments(page.stream().map(RoomSummarySegmentDTO::fromEntity).toList())
+                .segments(page.stream().map(this::toDto).toList())
                 .nextCursor(more ? page.getLast().getToMessageId() : null)
                 .state(state)
                 .build();
@@ -79,7 +79,7 @@ public class RoomSummaryQueryService {
         long unread = messageRepository.countUnreadByRoomIdAndUserId(roomId, userId, after);
         List<RoomSummarySegmentDTO> segments = unread < CATCH_UP_THRESHOLD ? List.of()
                 : segmentRepository.findVisibleAfter(roomId, cutoff, after, PageRequest.of(0, CATCH_UP_SEGMENTS))
-                        .stream().map(RoomSummarySegmentDTO::fromEntity).toList();
+                        .stream().map(this::toDto).toList();
         return RoomSummaryCatchUpDTO.builder()
                 .unreadCount(unread)
                 .lastReadMessageId(after)
@@ -124,6 +124,13 @@ public class RoomSummaryQueryService {
                 .nextScheduledAt(nextScheduled)
                 .cooldownUntil(cooldownUntil != null && cooldownUntil.isAfter(now) ? cooldownUntil : null)
                 .build();
+    }
+
+    private RoomSummarySegmentDTO toDto(RoomSummarySegment segment) {
+        RoomSummarySegmentDTO dto = RoomSummarySegmentDTO.fromEntity(segment);
+        dto.setFirstMessageId(messageRepository.findFirstSummarizableId(segment.getRoomId(),
+                segment.getFromMessageId(), segment.getToMessageId()));
+        return dto;
     }
 
     private static boolean canRead(RoomSummaryStateDTO state) {
