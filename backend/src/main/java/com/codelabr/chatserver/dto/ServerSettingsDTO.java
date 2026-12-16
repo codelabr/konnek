@@ -1,6 +1,9 @@
 package com.codelabr.chatserver.dto;
 
+import com.codelabr.chatserver.util.SupportedLanguages;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -76,4 +79,56 @@ public class ServerSettingsDTO {
     @Min(value = 1, message = "must be at least 1 day")
     @Max(value = 3650, message = "must be at most 3650 days")
     private Integer inactiveThresholdDays;
+
+    // Room summaries. Optional on update: a missing value keeps the stored one.
+    private Boolean summaryEnabled;
+
+    @Min(value = 5, message = "must be at least 5 minutes")
+    @Max(value = 1440, message = "must be at most 1440 minutes")
+    private Integer summaryIntervalMinutes;
+
+    @Min(value = 1, message = "must be at least 1")
+    @Max(value = 1000, message = "must be at most 1000")
+    private Integer summaryMinNewMessages;
+
+    @Min(value = 1, message = "must be at least 1")
+    @Max(value = 1000, message = "must be at most 1000")
+    private Integer summaryManualMinNewMessages;
+
+    @Min(value = 20, message = "must be at least 20")
+    @Max(value = 1000, message = "must be at most 1000")
+    private Integer summaryMaxMessagesPerSegment;
+
+    @Min(value = 1, message = "must be at least 1")
+    @Max(value = 1000, message = "must be at most 1000")
+    private Integer summaryMaxRoomsPerRun;
+
+    @Min(value = 0, message = "must be at least 0")
+    @Max(value = 100, message = "must be at most 100")
+    private Integer summaryManualPerHour;
+
+    @Min(value = 0, message = "must be at least 0")
+    @Max(value = 100, message = "must be at most 100")
+    private Integer summaryManualPerDay;
+
+    @Min(value = 0, message = "must be at least 0 minutes")
+    @Max(value = 120, message = "must be at most 120 minutes")
+    private Integer summaryRoomCooldownMinutes;
+
+    @Min(value = 1, message = "must be at least 1")
+    @Max(value = 500, message = "must be at most 500")
+    private Integer summaryMaxQueuedManual;
+
+    @Min(value = 1, message = "must be at least 1 day")
+    @Max(value = 3650, message = "must be at most 3650 days")
+    private Integer summaryRetentionDays;
+
+    /** One of {@link SupportedLanguages#CODES}. */
+    private String summaryLanguage;
+
+    @JsonIgnore
+    @AssertTrue(message = "must be a supported language")
+    public boolean isSummaryLanguageSupported() {
+        return summaryLanguage == null || SupportedLanguages.isSupported(summaryLanguage);
+    }
 }

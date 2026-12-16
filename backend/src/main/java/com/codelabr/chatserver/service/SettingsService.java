@@ -224,6 +224,7 @@ public class SettingsService {
         config.setMessageWithdrawTimeLimitMinutes(settings.getMessageWithdrawTimeLimitMinutes());
         config.setAutoArchiveInactiveRooms(settings.getAutoArchiveInactiveRooms());
         config.setInactiveThresholdDays(settings.getInactiveThresholdDays());
+        applySummarySettings(config, settings);
         config.setUpdatedBy(admin.getUsername());
 
         config = serverConfigurationRepository.save(config);
@@ -340,7 +341,7 @@ public class SettingsService {
     }
 
     private ServerSettingsDTO buildSettingsDto(ServerConfiguration config) {
-        return ServerSettingsDTO.builder()
+        return withSummarySettings(ServerSettingsDTO.builder(), config)
                 .serverName(config.getServerName())
                 .maxFileUploadSizeMB(config.getMaxFileUploadSizeMB())
                 .uploadSizeCapMB(multipartMaxFileSize != null && multipartMaxFileSize.toBytes() > 0
@@ -354,6 +355,39 @@ public class SettingsService {
                 .autoArchiveInactiveRooms(config.getAutoArchiveInactiveRooms())
                 .inactiveThresholdDays(config.getInactiveThresholdDays())
                 .build();
+    }
+
+    /** Copies the summary settings that are present; absent ones keep their stored value. */
+    static void applySummarySettings(ServerConfiguration config, ServerSettingsDTO settings) {
+        if (settings.getSummaryEnabled() != null) config.setSummaryEnabled(settings.getSummaryEnabled());
+        if (settings.getSummaryIntervalMinutes() != null) config.setSummaryIntervalMinutes(settings.getSummaryIntervalMinutes());
+        if (settings.getSummaryMinNewMessages() != null) config.setSummaryMinNewMessages(settings.getSummaryMinNewMessages());
+        if (settings.getSummaryManualMinNewMessages() != null) config.setSummaryManualMinNewMessages(settings.getSummaryManualMinNewMessages());
+        if (settings.getSummaryMaxMessagesPerSegment() != null) config.setSummaryMaxMessagesPerSegment(settings.getSummaryMaxMessagesPerSegment());
+        if (settings.getSummaryMaxRoomsPerRun() != null) config.setSummaryMaxRoomsPerRun(settings.getSummaryMaxRoomsPerRun());
+        if (settings.getSummaryManualPerHour() != null) config.setSummaryManualPerHour(settings.getSummaryManualPerHour());
+        if (settings.getSummaryManualPerDay() != null) config.setSummaryManualPerDay(settings.getSummaryManualPerDay());
+        if (settings.getSummaryRoomCooldownMinutes() != null) config.setSummaryRoomCooldownMinutes(settings.getSummaryRoomCooldownMinutes());
+        if (settings.getSummaryMaxQueuedManual() != null) config.setSummaryMaxQueuedManual(settings.getSummaryMaxQueuedManual());
+        if (settings.getSummaryRetentionDays() != null) config.setSummaryRetentionDays(settings.getSummaryRetentionDays());
+        if (settings.getSummaryLanguage() != null) config.setSummaryLanguage(settings.getSummaryLanguage());
+    }
+
+    static ServerSettingsDTO.ServerSettingsDTOBuilder withSummarySettings(ServerSettingsDTO.ServerSettingsDTOBuilder builder,
+                                                                         ServerConfiguration config) {
+        return builder
+                .summaryEnabled(config.getSummaryEnabled())
+                .summaryIntervalMinutes(config.getSummaryIntervalMinutes())
+                .summaryMinNewMessages(config.getSummaryMinNewMessages())
+                .summaryManualMinNewMessages(config.getSummaryManualMinNewMessages())
+                .summaryMaxMessagesPerSegment(config.getSummaryMaxMessagesPerSegment())
+                .summaryMaxRoomsPerRun(config.getSummaryMaxRoomsPerRun())
+                .summaryManualPerHour(config.getSummaryManualPerHour())
+                .summaryManualPerDay(config.getSummaryManualPerDay())
+                .summaryRoomCooldownMinutes(config.getSummaryRoomCooldownMinutes())
+                .summaryMaxQueuedManual(config.getSummaryMaxQueuedManual())
+                .summaryRetentionDays(config.getSummaryRetentionDays())
+                .summaryLanguage(config.getSummaryLanguage());
     }
 
     // ==================== Connection tests ====================

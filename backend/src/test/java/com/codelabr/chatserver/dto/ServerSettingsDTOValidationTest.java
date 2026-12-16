@@ -85,4 +85,52 @@ class ServerSettingsDTOValidationTest {
         assertThat(invalidFields(dto)).containsExactlyInAnyOrder(
                 "maxFileUploadSizeMB", "messageRetentionDays", "messageWithdrawTimeLimitMinutes");
     }
+
+    @Test
+    void summarySettingsAreOptionalSoOlderClientsCanStillSave() {
+        assertThat(invalidFields(valid().build())).isEmpty();
+    }
+
+    @Test
+    void acceptsSummarySettingsInRange() {
+        ServerSettingsDTO dto = valid()
+                .summaryEnabled(true)
+                .summaryIntervalMinutes(5)
+                .summaryMinNewMessages(1)
+                .summaryManualMinNewMessages(1000)
+                .summaryMaxMessagesPerSegment(20)
+                .summaryMaxRoomsPerRun(1000)
+                .summaryLanguage("vi")
+                .summaryManualPerHour(0)
+                .summaryManualPerDay(100)
+                .summaryRoomCooldownMinutes(0)
+                .summaryMaxQueuedManual(500)
+                .summaryRetentionDays(3650)
+                .build();
+
+        assertThat(invalidFields(dto)).isEmpty();
+    }
+
+    @Test
+    void rejectsSummarySettingsOutOfRangeAndUnsupportedLanguages() {
+        ServerSettingsDTO dto = valid()
+                .summaryIntervalMinutes(4)
+                .summaryMinNewMessages(0)
+                .summaryManualMinNewMessages(1001)
+                .summaryMaxMessagesPerSegment(19)
+                .summaryMaxRoomsPerRun(0)
+                .summaryLanguage("fr")
+                .summaryManualPerHour(-1)
+                .summaryManualPerDay(101)
+                .summaryRoomCooldownMinutes(121)
+                .summaryMaxQueuedManual(0)
+                .summaryRetentionDays(0)
+                .build();
+
+        assertThat(invalidFields(dto)).containsExactlyInAnyOrder(
+                "summaryIntervalMinutes", "summaryMinNewMessages", "summaryManualMinNewMessages",
+                "summaryMaxMessagesPerSegment", "summaryMaxRoomsPerRun", "summaryLanguageSupported",
+                "summaryManualPerHour", "summaryManualPerDay", "summaryRoomCooldownMinutes",
+                "summaryMaxQueuedManual", "summaryRetentionDays");
+    }
 }
