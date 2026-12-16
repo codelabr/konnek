@@ -240,6 +240,10 @@ services:
       SERVER_ADDRESS: 0.0.0.0
       MEILI_URL: http://meilisearch:7700
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      # Room summaries: an OpenAI-compatible LLM endpoint; empty turns summaries off.
+      # An Ollama running on this machine: LLM_BASE_URL=http://host.docker.internal:11434/v1
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b-instruct}
       # Horizontal scaling: STOMP relay + job queue on RabbitMQ (see the `scale` profile below)
       STOMP_RELAY_HOST: rabbitmq
       RABBITMQ_HOST: rabbitmq
@@ -252,6 +256,9 @@ services:
       KONNEK_ROLES: ${KONNEK_ROLES:-api,worker}
       # OpenAPI spec at http://localhost:8086/v3/api-docs is only reachable inside the Docker network (local dev)
       OPENAPI_ENABLED: "true"
+    extra_hosts:
+      # host.docker.internal on Linux too (Docker Desktop provides it already)
+      - "host.docker.internal:host-gateway"
     volumes:
       - backend_logs:/app/logs
     depends_on:
