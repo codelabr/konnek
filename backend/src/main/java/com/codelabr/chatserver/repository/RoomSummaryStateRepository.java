@@ -2,6 +2,7 @@ package com.codelabr.chatserver.repository;
 
 import com.codelabr.chatserver.domain.RoomSummaryState;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -80,4 +81,8 @@ public interface RoomSummaryStateRepository extends JpaRepository<RoomSummarySta
                       OR (r.type = 'CHANNEL' AND us.summary_channel = 1)))
             """, nativeQuery = true)
     long countSubscribed(@Param("roomId") Long roomId);
+
+    @Modifying
+    @Query("DELETE FROM RoomSummaryState s WHERE s.roomId = :roomId")
+    int deleteByRoomId(@Param("roomId") Long roomId);
 }
