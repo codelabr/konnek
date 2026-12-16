@@ -58,6 +58,9 @@ public class WebSocketMessage {
         // On /topic/settings after an admin saves server settings; data = the /api/settings/client object
         SETTINGS_UPDATED,
         MESSAGE_DELETED_FOR_ME,
+        // On /topic/room.{id}: a summary segment was written, replaced or removed; data = {roomId, segmentId}.
+        // Carries no summary text: clients with summaries on re-fetch through the API.
+        ROOM_SUMMARY_UPDATED,
         // On /user/queue/errors: {clientMessageId, roomId, status, code, message} for a failed /app/message.send
         ERROR,
 
