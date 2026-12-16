@@ -1,6 +1,7 @@
 package com.codelabr.chatserver.service;
 
 import com.codelabr.chatserver.dto.ServerSettingsDTO;
+import com.codelabr.chatserver.summary.SummaryProperties;
 import com.codelabr.chatserver.websocket.model.WebSocketMessage;
 import com.codelabr.chatserver.websocket.web.WebSocketAuthInterceptor;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ public class ClientSettingsService {
     private final SettingsService settingsService;
     private final MediaService mediaService;
     private final SimpMessagingTemplate messagingTemplate;
+    private final SummaryProperties summaryProperties;
 
     public Map<String, Object> getClientSettings() {
         ServerSettingsDTO settings = settingsService.getServerSettings();
@@ -48,6 +50,9 @@ public class ClientSettingsService {
         result.put("maxFileUploadSizeMB", maxUploadBytes / BYTES_PER_MB);
         result.put("maxRoomMembers", positiveOr(settings.getMaxRoomMembers(), DEFAULT_MAX_ROOM_MEMBERS));
         result.put("maxRoomsPerUser", positiveOr(settings.getMaxRoomsPerUser(), DEFAULT_MAX_ROOMS_PER_USER));
+        // Room summaries need both the admin switch and a configured LLM
+        result.put("summariesAvailable", Boolean.TRUE.equals(settings.getSummaryEnabled())
+                && summaryProperties.isLlmConfigured());
         return result;
     }
 
