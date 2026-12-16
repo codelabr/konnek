@@ -22,6 +22,14 @@ Spring Boot 4.0 / Java 25 (virtual threads), package `com.codelabr.chatserver`, 
 - With the relay, server sends to `/queue/...` become `/amq/queue/...` (`WebSocketConfig`). User queues are created by the client's SUBSCRIBE as non-durable queues with `x-expires`, never `auto-delete`: a re-SUBSCRIBE after UNSUBSCRIBE would get `NOT_FOUND` and RabbitMQ drops the session.
 - CPU-heavy work goes to workers: media extraction is dispatched after commit by `MediaJobService` (`MEDIA_EXTRACTION_MODE=queue` → `konnek.media.extract`).
 
+## Room summaries (`summary/`)
+
+- Exists only with `LLM_BASE_URL` set (`SummaryProperties.isLlmConfigured()`; the RabbitMQ beans are `@ConditionalOnExpression`). Admin-editable limits and the kill switch are in `server_configuration`; LLM connection values stay in env vars (`LLM_*`).
+- `SummaryPlanner` (every 60 s, ShedLock `summary-plan`) and `POST /summaries/refresh` publish `SummaryJob`s to the priority queue `konnek.summary.generate` (manual jobs first; a throwing handler dead-letters to `.dlq`). `RoomSummaryGenerator` consumes with `LLM_MAX_CONCURRENCY` consumers per worker and holds a Redis lock per room.
+- Output is one JSON schema, checked by `SummaryOutputValidator`; message text goes into the prompt as data, never as instructions. `ROOM_SUMMARY_UPDATED` events carry ids only.
+- Editing or withdrawing a message calls `RoomSummaryInvalidator.messageChanged` (marks the covering segment `STALE`). It uses a bulk JPQL update: entities already loaded are not refreshed, and do not add `clearAutomatically` (it detaches `MessageService`'s entities mid-transaction).
+- Any new place that changes message text must call the invalidator too.
+
 ## Code conventions
 
 - Entities extend `BaseEntity` (except `ServerConfiguration`); `@Getter @Setter`, never `@Data`; `@Builder.Default` for initialized fields; every `@ManyToOne` / `@OneToOne` and collection is `LAZY`, collections with `@BatchSize(size = 30)`.
@@ -82,4 +90,10 @@ room:members:{roomId}      Set<userId>, "-" = empty (TTL 5 min)
 upload:pending:{storageKey} Hash (TTL 15 min)
 audit:media-viewed:{keycloakId}:{mediaId}:{purpose}  (TTL 1 min)
 ratelimit:{key or Class:method}:{keycloakId or client IP}
+ratelimit:summary:manual:hour:{keycloakId} / ratelimit:summary:manual:day:{keycloakId}
+summary:lock:{roomId}      job lock per room (TTL: 2 × read timeout + 60 s)
+summary:queued:{roomId}    a job is queued (TTL 30 min)
+summary:manual-queued      count of queued manual jobs (TTL 30 min)
+summary:circuit            circuit breaker open (TTL 5 min)
+summary:failures           consecutive LLM failures across rooms (TTL 15 min)
 ```

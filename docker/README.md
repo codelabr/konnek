@@ -76,6 +76,8 @@ The backend (port 8086), RabbitMQ, Meilisearch, Redis and SeaweedFS expose no po
 | `livekit` | `livekit/livekit-server:v1.9.11` | Voice/video calls (WebRTC) | `127.0.0.1:7880`, `7881/tcp`, `40000-40100/udp` |
 | `backend-2` | same as `backend` (profile `scale`) | Second API node | `127.0.0.1:18087` |
 | `worker` | same as `backend` (profile `scale`) | Node that runs only background jobs | none |
+| `ollama` | `ollama/ollama:0.40.22` (profile `llm`) | Local LLM for room summaries; models in the `ollama_models` volume | none (11434 internal) |
+| `ollama-pull` | same as `ollama` (profile `llm`) | One-shot `ollama pull ${LLM_MODEL}` | none |
 
 The browser downloads attachments through presigned URLs pointing at `http://localhost:8088/chat-media/...`; nginx passes them straight to SeaweedFS, keeping the URI and the `Host` header unchanged because both are part of the S3 signature.
 
@@ -135,6 +137,28 @@ The `scale` profile adds two nodes that share the backend image:
 - `worker`: `KONNEK_ROLES=worker` (scheduled jobs, search index sync, media extraction from the queue).
 
 The nodes share MySQL, Redis and RabbitMQ: realtime messages go through the STOMP relay on RabbitMQ, so they reach users connected to another node; scheduled jobs are guarded by ShedLock so that only one node runs them. Set `KONNEK_ROLES=api` in `.env` to make `worker` the only worker node. The nginx in `web` always proxies to the `backend` service; `backend-2` is for testing direct access.
+
+## Room summaries (profile `llm`)
+
+Room summaries need an LLM. To run Ollama in the stack, set in `.env`:
+
+```
+LLM_BASE_URL=http://ollama:11434/v1
+LLM_MODEL=qwen2.5:7b-instruct
+```
+
+then start with the profile (the first start downloads the model, about 4.7 GB, into the `ollama_models` volume):
+
+```powershell
+docker compose --profile llm up -d
+docker compose logs -f ollama-pull
+```
+
+To use an Ollama already running on this machine instead, skip the profile and set `LLM_BASE_URL=http://host.docker.internal:11434/v1` (and `LLM_MODEL` to a model you have pulled). Then turn the feature on in the admin portal (Settings → Server Configuration → Room Summaries); Integration Settings shows whether the backend reaches the model.
+
+- Ollama runs on the CPU in Docker Desktop unless the GPU block in `docker-compose.yml` is uncommented (NVIDIA only, WSL 2 backend). On CPU, a summary takes minutes: use a smaller model such as `qwen2.5:3b-instruct`.
+- The container uses `OLLAMA_CONTEXT_LENGTH` = `LLM_CONTEXT_TOKENS` (default 16384) and keeps the model loaded for 30 minutes between jobs. An Ollama outside the stack needs the same `OLLAMA_CONTEXT_LENGTH`, or long transcripts are cut.
+- Reasoning models (qwen3, qwen3.5, deepseek-r1) are called with `reasoning_effort: none` (`LLM_REASONING_EFFORT`), otherwise they think for minutes before answering.
 
 ## Common tasks
 

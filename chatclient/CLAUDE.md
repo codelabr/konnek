@@ -25,6 +25,7 @@ End-user chat SPA at `/webchat/` (Vite base): React 19, TypeScript, Tailwind CSS
 - Offline sends queue in `usePendingMessagesStore` and retry on reconnect; errors from `/user/queue/errors` mark the message failed, and a 4xx is never retried.
 - Contacts' presence is reloaded on every (re)connect; incoming and active calls are re-checked on connect. Missed broadcasts are not replayed: anything that shows server state reloads it in `websocketService.onReconnect` (the room list in `useRooms`, the open room's latest page in `useMessages`).
 - Enforce server limits everywhere text or files are produced: `maxMessageLength` (composer incl. edits, forward) and the effective upload limit (`utils/fileValidation.ts`). Server settings come from `useSettingsStore` (read via `utils/serverSettings.ts`).
+- Room summaries: `ROOM_SUMMARY_UPDATED` carries ids only; `useWebSocket` updates the room's `summariesDisabled` and fires the `room-summary-updated` window event, and `useRoomSummaries` reloads the panel on it and on reconnect. Summary text is plain text from an LLM: render it as text, never as markdown or HTML.
 - Uploads go through `mediaApi.uploadFile` only (presigned flow with multipart fallback); never post to `/api/media/upload` directly.
 
 ## Auth

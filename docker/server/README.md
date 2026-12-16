@@ -90,6 +90,21 @@ Konnek has no user-creation screen of its own: administrators create accounts an
 - **LiveKit** gets its whole configuration from `LIVEKIT_CONFIG` in `compose.yml` and finds the server's public IP via STUN (`use_external_ip`). There is no TURN server: participants on networks that block both UDP and port 7881 cannot join calls.
 - **Media files** are encrypted at rest by SeaweedFS and reach browsers through presigned URLs on `https://KONNEK_DOMAIN/chat-media/`.
 
+## Room summaries (optional)
+
+Room summaries need an LLM. The `llm` profile runs Ollama next to the stack, on the Docker network only (Caddy never routes to it). Set in `.env`:
+
+```
+LLM_BASE_URL=http://ollama:11434/v1
+LLM_MODEL=qwen2.5:7b-instruct
+```
+
+and start with `docker compose --profile llm up -d`; the one-shot `ollama-pull` downloads the model into the `ollama_models` volume. Use `--profile llm` on every later `up` as well. Then turn the feature on in the admin portal (Settings → Server Configuration → Room Summaries).
+
+- **GPU.** Uncomment the `deploy` block of `ollama` in `compose.yml` on a host with an NVIDIA GPU and the NVIDIA Container Toolkit. The model must fit in GPU memory (about 5–6 GB for a 7B model at Q4).
+- **CPU only.** Expect several minutes per summary with a 7B model; use `qwen2.5:3b-instruct` or a 60-minute summary interval.
+- **An LLM elsewhere.** Point `LLM_BASE_URL` at any OpenAI-compatible server reachable from the backend (and `LLM_API_KEY` if it needs one) and skip the profile. Keep it on a private network.
+
 ## Images and bundle
 
 CI (`.github/workflows/ci.yml`, job `images`) publishes the backend and web images for `linux/amd64` and `linux/arm64` after the tests and the image scans pass:
