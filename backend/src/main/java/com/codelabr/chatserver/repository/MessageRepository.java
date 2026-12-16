@@ -408,4 +408,36 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
             """)
     List<Long> findUndeletedIdsSentBefore(@Param("cutoff") Instant cutoff, @Param("afterId") Long afterId,
                                           Pageable pageable);
+
+    // ===== Room summaries =====
+
+    /** Summarizable messages after a watermark: not withdrawn and not SYSTEM (what the summary would show). */
+    @Query("""
+            SELECT COUNT(m) FROM Message m
+            WHERE m.room.id = :roomId AND m.id > :afterId AND m.isDeleted = false
+              AND m.type <> com.codelabr.chatserver.domain.Message.MessageType.SYSTEM
+            """)
+    long countSummarizableAfter(@Param("roomId") Long roomId, @Param("afterId") Long afterId);
+
+    /**
+     * Messages of {@code (afterId, upToId]} that are not withdrawn, in id order, with their senders; SYSTEM messages
+     * are included so a segment's range covers them (the transcript leaves them out).
+     */
+    @Query("""
+            SELECT m FROM Message m JOIN FETCH m.sender
+            WHERE m.room.id = :roomId AND m.id > :afterId AND m.id <= :upToId AND m.isDeleted = false
+            ORDER BY m.id ASC
+            """)
+    List<Message> findForSummary(@Param("roomId") Long roomId, @Param("afterId") Long afterId,
+                                 @Param("upToId") Long upToId, Pageable pageable);
+
+    /** Newest summarizable message ids since a time, newest first: where a room's first summary starts. */
+    @Query("""
+            SELECT m.id FROM Message m
+            WHERE m.room.id = :roomId AND m.timestamp >= :since AND m.isDeleted = false
+              AND m.type <> com.codelabr.chatserver.domain.Message.MessageType.SYSTEM
+            ORDER BY m.id DESC
+            """)
+    List<Long> findRecentSummarizableIds(@Param("roomId") Long roomId, @Param("since") Instant since,
+                                         Pageable pageable);
 }
