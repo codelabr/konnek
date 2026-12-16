@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.time.Instant;
 import java.util.Optional;
 
 @Repository
@@ -54,4 +55,33 @@ public interface RoomSummarySegmentRepository extends JpaRepository<RoomSummaryS
     @Modifying
     @Query("DELETE FROM RoomSummarySegment s WHERE s.roomId = :roomId")
     int deleteByRoomId(@Param("roomId") Long roomId);
+
+    /** The segment whose range {@code (from, to]} holds the message, if any. */
+    Optional<RoomSummarySegment> findFirstByRoomIdAndFromMessageIdLessThanAndToMessageIdGreaterThanEqual(
+            Long roomId, Long messageId, Long sameMessageId);
+
+    /** Hides a READY segment until it is regenerated (bulk update: never conflicts with the entity's version). */
+    @Modifying
+    @Query("""
+            UPDATE RoomSummarySegment s
+            SET s.status = com.codelabr.chatserver.domain.RoomSummarySegment.Status.STALE, s.updatedAt = :now
+            WHERE s.id = :id AND s.status = com.codelabr.chatserver.domain.RoomSummarySegment.Status.READY
+            """)
+    int markStale(@Param("id") Long id, @Param("now") Instant now);
+
+    @Modifying
+    @Query("DELETE FROM RoomSummarySegment s WHERE s.id = :id")
+    int deleteSegmentById(@Param("id") Long id);
+
+    /**
+     * Retention: segments whose newest message is older than {@code summaryCutoff}, and segments reaching back
+     * before {@code messageCutoff} (their messages are removed by message retention).
+     */
+    @Modifying
+    @Query("""
+            DELETE FROM RoomSummarySegment s
+            WHERE COALESCE(s.lastMessageAt, s.createdAt) < :summaryCutoff
+               OR COALESCE(s.firstMessageAt, s.createdAt) < :messageCutoff
+            """)
+    int deleteExpired(@Param("summaryCutoff") Instant summaryCutoff, @Param("messageCutoff") Instant messageCutoff);
 }

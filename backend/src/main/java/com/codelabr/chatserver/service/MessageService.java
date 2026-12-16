@@ -20,6 +20,7 @@ import com.codelabr.chatserver.websocket.model.SendMessageRequest;
 import com.codelabr.chatserver.websocket.model.WebSocketMessage;
 import com.codelabr.chatserver.dto.CursorPageResponse;
 import com.codelabr.chatserver.dto.SearchResultResponse;
+import com.codelabr.chatserver.summary.RoomSummaryInvalidator;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -55,6 +56,7 @@ public class MessageService {
     private final MessageSearchService messageSearchService;
     private final MessageContentValidator messageContentValidator;
     private final RoomArchiveNotifier roomArchiveNotifier;
+    private final RoomSummaryInvalidator roomSummaryInvalidator;
 
     // readBy lists at most this many readers per message (readCount is always the full number)
     private static final int MAX_READ_BY_IN_DTO = 50;
@@ -404,6 +406,7 @@ public class MessageService {
         message.setEditedAt(Instant.now());
 
         Message saved = messageRepository.save(message);
+        roomSummaryInvalidator.messageChanged(message.getRoom().getId(), messageId);
         MessageDTO dto = MessageDTO.fromEntity(saved);
 
         broadcastToRoom(message.getRoom().getId(), WebSocketMessage.MessageType.MESSAGE_UPDATED, dto);
@@ -574,7 +577,9 @@ public class MessageService {
         }
 
         message.setIsDeleted(true);
-        messageRepository.save(message);
+        messageRepository.saveAndFlush(message);
+        // After the flush, so the count of messages left in the segment no longer includes this one
+        roomSummaryInvalidator.messageChanged(message.getRoom().getId(), messageId);
 
         // Fetch the new last message for the room (after this message is deleted)
         Message newLastMessage = messageRepository.findLatestMessageByRoomId(message.getRoom().getId());
