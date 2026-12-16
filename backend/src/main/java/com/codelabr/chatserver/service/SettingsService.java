@@ -9,6 +9,8 @@ import com.codelabr.chatserver.dto.ServerSettingsDTO;
 import com.codelabr.chatserver.dto.SystemInfoDTO;
 import com.codelabr.chatserver.repository.MediaRepository;
 import com.codelabr.chatserver.repository.ServerConfigurationRepository;
+import com.codelabr.chatserver.summary.LlmClient;
+import com.codelabr.chatserver.summary.SummaryProperties;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -71,6 +73,8 @@ public class SettingsService {
     private final RestTemplate restTemplate;
     private final JdbcTemplate jdbcTemplate;
     private final ObjectProvider<BuildProperties> buildProperties;
+    private final LlmClient llmClient;
+    private final SummaryProperties summaryProperties;
 
     @Value("${spring.servlet.multipart.max-file-size:100MB}")
     private DataSize multipartMaxFileSize = DataSize.ofMegabytes(100);
@@ -271,12 +275,28 @@ public class SettingsService {
                 .status(status(testRedisConnection()))
                 .build();
 
+        IntegrationSettingsDTO.LlmSettings llm = IntegrationSettingsDTO.LlmSettings.builder()
+                .baseUrl(summaryProperties.getBaseUrl())
+                .model(summaryProperties.getModel())
+                .status(llmStatus(llmClient.status()))
+                .build();
+
         return IntegrationSettingsDTO.builder()
                 .keycloak(keycloak)
                 .livekit(livekit)
                 .storage(storage)
                 .redis(redis)
+                .llm(llm)
                 .build();
+    }
+
+    static String llmStatus(LlmClient.Status status) {
+        return switch (status) {
+            case CONNECTED -> IntegrationSettingsDTO.STATUS_CONNECTED;
+            case UNREACHABLE -> IntegrationSettingsDTO.STATUS_UNREACHABLE;
+            case NOT_CONFIGURED -> IntegrationSettingsDTO.STATUS_NOT_CONFIGURED;
+            case MODEL_MISSING -> IntegrationSettingsDTO.STATUS_MODEL_MISSING;
+        };
     }
 
     private static String status(boolean reachable) {
@@ -291,6 +311,7 @@ public class SettingsService {
             case "keycloak" -> testKeycloakConnection();
             case "livekit" -> isLiveKitConfigured() && testLiveKitConnection();
             case "sip" -> testSipConnection();
+            case "llm" -> llmClient.status() == LlmClient.Status.CONNECTED;
             default -> false;
         };
         result.put("success", success);

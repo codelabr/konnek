@@ -18,11 +18,14 @@ public class IntegrationSettingsDTO {
     public static final String STATUS_CONNECTED = "Connected";
     public static final String STATUS_UNREACHABLE = "Unreachable";
     public static final String STATUS_NOT_CONFIGURED = "Not configured";
+    /** The LLM answers but does not serve the configured model (not pulled yet). */
+    public static final String STATUS_MODEL_MISSING = "Model missing";
 
     private KeycloakSettings keycloak;
     private LiveKitSettings livekit;
     private StorageSettings storage;
     private RedisSettings redis;
+    private LlmSettings llm;
 
     @Data
     @Builder
@@ -68,6 +71,17 @@ public class IntegrationSettingsDTO {
     public static class RedisSettings {
         private String host;
         private Integer port;
+        private String status;
+    }
+
+    /** The room summary LLM (OpenAI-compatible endpoint); the API key is never returned. */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class LlmSettings {
+        private String baseUrl;
+        private String model;
         private String status;
     }
 }
