@@ -8,6 +8,7 @@ import { useGroupCallStore } from '../store/groupCallStore';
 import type { Message, TypingIndicator, Reaction, Poll, LastMessage, CallData, User } from '../types';
 import type { CallEvent } from '../types/call';
 import type { GroupCallEvent, GroupCallInvitation } from '../types/groupCall';
+import type { RoomSummaryUpdatedEvent } from '../types/summary';
 
 interface WebSocketMessage {
   type: string;
@@ -247,6 +248,13 @@ export function useWebSocket() {
               avatarUrl: roomUpdate.avatarUrl,
               participants: roomUpdate.participants,
             });
+          } else if (wsMessage.type === 'ROOM_SUMMARY_UPDATED' && wsMessage.data) {
+            // A summary was added, went stale or the room's switch changed; the payload has no summary text
+            const event = wsMessage.data as RoomSummaryUpdatedEvent;
+            if (typeof event.summariesDisabled === 'boolean') {
+              useChatStore.getState().updateRoom(room.id, { summariesDisabled: event.summariesDisabled });
+            }
+            window.dispatchEvent(new CustomEvent('room-summary-updated', { detail: { ...event, roomId: room.id } }));
           } else if (wsMessage.type === 'ROOM_DELETED' && wsMessage.data) {
             // Handle room deletion (e.g., group deleted by creator)
             const { roomId } = wsMessage.data as { roomId: number };

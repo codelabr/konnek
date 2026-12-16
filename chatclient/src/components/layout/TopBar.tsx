@@ -1,5 +1,5 @@
 import { useMemo, useCallback, useState, useEffect, useRef } from 'react';
-import { Phone, Video, Info, Search, Loader2 } from 'lucide-react';
+import { Phone, Video, Info, Search, Loader2, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../common/Avatar';
 import { Tooltip } from '../common/Tooltip';
@@ -19,6 +19,7 @@ import { useCallPermissions } from '../../hooks/useCallPermissions';
 import { getStatusDisplay } from '../../utils/dateUtils';
 import { callApi } from '../../api/callApi';
 import { groupCallApi } from '../../api/groupCallApi';
+import { summariesOnForType } from '../../utils/summaries';
 import type { CallEligibility } from '../../types/call';
 import type { GroupCall } from '../../types/groupCall';
 
@@ -34,6 +35,9 @@ export function TopBar({ isMobileView }: TopBarProps) {
   const toggleRightPanel = useUIStore((state) => state.toggleRightPanel);
   const toggleMobileMenu = useUIStore((state) => state.toggleMobileMenu);
   const openSearchPanel = useUIStore((state) => state.openSearchPanel);
+  const openSummaryPanel = useUIStore((state) => state.openSummaryPanel);
+  const summariesAvailable = useSettingsStore((state) => state.clientSettings?.summariesAvailable ?? false);
+  const userSettings = useSettingsStore((state) => state.synced);
   const setViewProfileUserId = useUIStore((state) => state.setViewProfileUserId);
   const currentUser = useAuthStore((state) => state.user);
   const userStatuses = usePresenceStore((state) => state.userStatuses);
@@ -504,6 +508,18 @@ export function TopBar({ isMobileView }: TopBarProps) {
           </>
         )}
 
+        {summariesAvailable && activeRoom && !activeRoom.summariesDisabled
+          && summariesOnForType(userSettings, activeRoom.type) && (
+          <Tooltip text={t('summary.open')} position="bottom">
+            <button
+              onClick={openSummaryPanel}
+              aria-label={t('summary.open')}
+              className="p-2 hover:bg-gray-100 rounded-md transition-colors"
+            >
+              <Sparkles className="w-5 h-5 text-gray-600" />
+            </button>
+          </Tooltip>
+        )}
         <Tooltip text={t('topBar.searchMessages')} position="bottom">
           <button
             onClick={openSearchPanel}
