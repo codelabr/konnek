@@ -7,7 +7,7 @@ import { mediaApi } from '../../api/mediaApi';
 import { validateFileSize } from '../../utils/fileValidation';
 import { useToastStore } from '../../store/toastStore';
 import { maxMessageLengthOf, messageLength } from '../../utils/serverSettings';
-import { getServerErrorMessage } from '../../utils/apiError';
+import { getServerErrorCode, getServerErrorMessage } from '../../utils/apiError';
 import { messageApi } from '../../api/messageApi';
 import { ImageGalleryPreview } from './ImageGalleryPreview';
 import { CreatePollDialog } from './CreatePollDialog';
@@ -312,7 +312,9 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
         });
         useToastStore.getState().addToast({
           type: 'error',
-          message: getServerErrorMessage(error) ?? t('sendErrors.generic'),
+          message: getServerErrorCode(error) === 'EDIT_TIME_LIMIT_PASSED'
+            ? t('message.editExpired', { minutes: useSettingsStore.getState().getMessageEditTimeLimitMinutes() })
+            : getServerErrorMessage(error) ?? t('sendErrors.generic'),
         });
       }
       return;
