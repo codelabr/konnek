@@ -413,6 +413,22 @@ export function TopBar({ isMobileView }: TopBarProps) {
       </div>
 
       <div className="flex items-center gap-2">
+        {/* AI summary, set apart from the call and room actions */}
+        {summariesAvailable && !activeRoom.summariesDisabled && summariesOnForType(userSettings, activeRoom.type) && (
+          <>
+            <Tooltip text={t('summary.open')} position="bottom">
+              <button
+                onClick={openSummaryPanel}
+                aria-label={t('summary.open')}
+                className="p-2 hover:bg-gray-100 rounded-md transition-colors"
+              >
+                <Sparkles className="w-5 h-5 text-gray-600" />
+              </button>
+            </Tooltip>
+            <div className="w-px h-5 bg-gray-300" role="separator" aria-orientation="vertical" />
+          </>
+        )}
+
         {/* Audio/Video call buttons - Only for DIRECT rooms */}
         {activeRoom.type === 'DIRECT' && (
           <>
@@ -508,18 +524,6 @@ export function TopBar({ isMobileView }: TopBarProps) {
           </>
         )}
 
-        {summariesAvailable && activeRoom && !activeRoom.summariesDisabled
-          && summariesOnForType(userSettings, activeRoom.type) && (
-          <Tooltip text={t('summary.open')} position="bottom">
-            <button
-              onClick={openSummaryPanel}
-              aria-label={t('summary.open')}
-              className="p-2 hover:bg-gray-100 rounded-md transition-colors"
-            >
-              <Sparkles className="w-5 h-5 text-gray-600" />
-            </button>
-          </Tooltip>
-        )}
         <Tooltip text={t('topBar.searchMessages')} position="bottom">
           <button
             onClick={openSearchPanel}
