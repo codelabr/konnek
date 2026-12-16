@@ -367,6 +367,7 @@ public class SettingsService {
                 .maxFileUploadSizeMB(config.getMaxFileUploadSizeMB())
                 .uploadSizeCapMB(multipartMaxFileSize != null && multipartMaxFileSize.toBytes() > 0
                         ? multipartMaxFileSize.toMegabytes() : null)
+                .llmConfigured(summaryProperties.isLlmConfigured())
                 .maxMessageLength(config.getMaxMessageLength())
                 .maxRoomMembers(config.getMaxRoomMembers())
                 .maxRoomsPerUser(config.getMaxRoomsPerUser())

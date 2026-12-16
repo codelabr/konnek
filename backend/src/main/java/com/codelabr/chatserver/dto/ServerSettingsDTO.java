@@ -83,6 +83,10 @@ public class ServerSettingsDTO {
     // Room summaries. Optional on update: a missing value keeps the stored one.
     private Boolean summaryEnabled;
 
+    /** Read only: an LLM endpoint is configured (LLM_BASE_URL); summaries cannot run without one. */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Boolean llmConfigured;
+
     @Min(value = 5, message = "must be at least 5 minutes")
     @Max(value = 1440, message = "must be at most 1440 minutes")
     private Integer summaryIntervalMinutes;
