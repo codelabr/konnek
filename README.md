@@ -31,7 +31,7 @@ Konnek puts chat, audio/video and group calls, a SIP phone in the browser, file 
 It runs in Chrome, Edge and Firefox and installs as a PWA; there is no native mobile app.
 
 <p align="center">
-  <img src=".github/assets/konnek-demo.gif" alt="Konnek demo, each screen in its own browser window: a group chat with pins, reactions and a PDF preview; two users seeing messages arrive in real time; an audio call with screen sharing; the AI summary panel; and the admin portal" width="900">
+  <img src=".github/assets/konnek-demo-v2.gif" alt="Konnek demo, each screen in its own browser window: a group chat with pins, reactions and a PDF preview; two users seeing messages arrive in real time; an audio call with screen sharing; the AI summary panel; and the admin portal" width="900">
 </p>
 
 > **Status:** in active development, not yet production-ready.
@@ -47,7 +47,7 @@ It runs in Chrome, Edge and Firefox and installs as a PWA; there is no native mo
 ## AI room summaries
 
 <p align="center">
-  <img src=".github/assets/room-summaries.png" alt="The Release 2.4 group chat in Konnek with the AI summary panel open: an overview of 8 messages, the topics discussed, the decisions taken and a link back to the messages" width="900">
+  <img src=".github/assets/room-summaries-v2.png" alt="The Release 2.4 group chat in Konnek with the AI summary panel open: an overview of 8 messages, the topics discussed, the decisions taken and a link back to the messages" width="900">
 </p>
 
 **Catch up on a busy room in seconds.** A model running on your own server summarizes each conversation: the topics, the decisions, the action items with owners and due dates, and the open questions, each linked back to its messages.
