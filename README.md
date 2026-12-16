@@ -31,9 +31,9 @@ Konnek puts chat, audio/video and group calls, a SIP phone in the browser, file 
 It runs in Chrome, Edge and Firefox and installs as a PWA; there is no native mobile app.
 
 <p align="center">
-  <a href=".github/assets/konnek-demo.mp4"><img src=".github/assets/konnek-demo.gif" alt="Konnek demo at double speed: group chat with pins, reactions and polls, file sharing, real-time messages across nodes, audio calls and screen sharing, and the admin portal" width="900"></a>
+  <img src=".github/assets/konnek-demo.gif" alt="Konnek demo at double speed: group chat with pins, reactions and polls, file sharing, real-time messages across nodes, audio calls and screen sharing, and the admin portal" width="900">
   <br>
-  <sub>Demo at 2× speed. <a href=".github/assets/konnek-demo.mp4">Watch the full video (MP4, 1 min 38 s)</a>.</sub>
+  <sub>Demo at 2× speed.</sub>
 </p>
 
 > **Status:** in active development, not yet production-ready.
