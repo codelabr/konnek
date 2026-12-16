@@ -15,6 +15,7 @@ import {
   Video24Regular,
   ShieldKeyhole24Regular,
   Call24Regular,
+  Sparkle24Regular,
 } from '@fluentui/react-icons';
 
 type ServiceName = ConnectionTestService;
@@ -25,6 +26,7 @@ const SERVICE_LABELS: Record<ServiceName, string> = {
   keycloak: 'Keycloak',
   livekit: 'LiveKit',
   sip: 'SIP',
+  llm: 'LLM',
 };
 
 export default function IntegrationSettingsComponent() {
@@ -82,7 +84,9 @@ export default function IntegrationSettingsComponent() {
       ? 'bg-green-100 text-green-700'
       : status === 'Not configured'
         ? 'bg-gray-100 text-gray-600'
-        : 'bg-red-100 text-red-700';
+        : status === 'Model missing'
+          ? 'bg-amber-100 text-amber-700'
+          : 'bg-red-100 text-red-700';
     return (
       <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${colors}`}>
         {isHealthy ? (
@@ -393,6 +397,55 @@ export default function IntegrationSettingsComponent() {
         </div>
       </div>
 
+      {/* LLM */}
+      {integrations.llm && (
+        <div className="bg-surface-base border border-stroke-default rounded-lg">
+          <div className="px-6 py-4 border-b border-stroke-default flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-violet-500 to-violet-600 flex items-center justify-center">
+                <Sparkle24Regular className="text-white" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-text-primary">LLM</h3>
+                <p className="text-xs text-text-tertiary">Writes room summaries (OpenAI-compatible API, e.g. Ollama)</p>
+              </div>
+            </div>
+            {getStatusBadge(integrations.llm.status)}
+          </div>
+          <div className="p-6 space-y-3">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <div className="text-xs text-text-tertiary mb-1">Endpoint</div>
+                <div className="text-sm font-mono text-text-secondary break-all">
+                  {integrations.llm.baseUrl || 'Not set (LLM_BASE_URL)'}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-text-tertiary mb-1">Model</div>
+                <div className="text-sm font-mono text-text-secondary break-all">{integrations.llm.model}</div>
+              </div>
+            </div>
+            {integrations.llm.status === 'Model missing' && (
+              <p className="text-xs text-amber-700">
+                The server answers but does not have this model. Pull it on the LLM server (for Ollama:{' '}
+                <code className="font-mono">ollama pull {integrations.llm.model}</code>).
+              </p>
+            )}
+            <div className="pt-3 flex justify-end">
+              <button
+                onClick={() => handleTestConnection('llm')}
+                disabled={testingService === 'llm' || !integrations.llm.baseUrl}
+                title={integrations.llm.baseUrl ? undefined : 'Set LLM_BASE_URL on the backend first'}
+                className="px-3 py-1.5 text-sm font-medium border border-stroke-default rounded-lg hover:bg-surface-secondary transition-colors flex items-center gap-2 disabled:opacity-50"
+              >
+                <ArrowSync24Regular className={`w-4 h-4 ${testingService === 'llm' ? 'animate-spin' : ''}`} />
+                {testingService === 'llm' ? 'Testing...' : 'Test Connection'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Info Notice */}
       <div className="bg-surface-secondary border border-stroke-default rounded-lg p-4">
         <div className="flex gap-3">
@@ -402,7 +455,7 @@ export default function IntegrationSettingsComponent() {
           <div className="flex-1">
             <h4 className="text-sm font-medium text-text-primary">Configuration Note</h4>
             <p className="text-sm text-text-secondary mt-1">
-              Keycloak, LiveKit, object storage and Redis are configured through the backend environment
+              Keycloak, LiveKit, object storage, Redis and the LLM are configured through the backend environment
               variables and are read-only here; changing them means redeploying the backend. SIP is configured
               on this page.
             </p>
