@@ -31,30 +31,10 @@ Konnek puts chat, audio/video and group calls, a SIP phone in the browser, file 
 It runs in Chrome, Edge and Firefox and installs as a PWA; there is no native mobile app.
 
 <p align="center">
-  <img src=".github/assets/konnek-demo.gif" alt="Konnek demo at double speed: group chat with pins, reactions and polls, file sharing, real-time messages across nodes, audio calls and screen sharing, and the admin portal" width="900">
-  <br>
-  <sub>Demo at 2× speed.</sub>
+  <img src=".github/assets/konnek-demo.gif" alt="Konnek demo, each screen in its own browser window: a group chat with pins, reactions and a PDF preview; two users seeing messages arrive in real time; an audio call with screen sharing; the AI summary panel; and the admin portal" width="900">
 </p>
 
 > **Status:** in active development, not yet production-ready.
-
-## AI room summaries
-
-<p align="center">
-  <img src=".github/assets/room-summaries.png" alt="The Release 2.4 group chat in Konnek with the AI summary panel open: an overview of 8 messages, the topics discussed, the decisions taken and a link back to the messages" width="900">
-</p>
-
-**Back from a day off with 300 unread messages? Read the summary instead.** Konnek writes short summaries of each conversation with an LLM running on your own server, so catching up takes seconds and no message ever leaves your infrastructure.
-
-- **Private by design.** A local model through Ollama (or any OpenAI-compatible server on your network). No cloud AI service, no API key, no data sent out.
-- **More than a paragraph.** Every summary lists the topics, the **decisions**, the **action items with owners and due dates**, and the **open questions**, with a link that jumps to the messages it covers.
-- **"You missed 37 messages."** Open a busy room and a card shows what happened while you were away.
-- **On a schedule, or right now.** Summaries are written in the background at an interval the admin sets; *Summarize now* gives an instant one, protected by per-user quotas and a per-room cooldown so the model is never flooded.
-- **Always in sync with the chat.** Edit or withdraw a message and the summary that covered it is hidden and written again.
-- **People stay in control.** Summaries are off until a user turns them on (all rooms, or only direct messages, groups or channels); any room can opt out; admins have a kill switch, retention and a "delete all summaries" button, all audited.
-- **One command to run.** `docker compose --profile llm up -d` starts Ollama next to the stack and downloads the model; English, Spanish and Vietnamese summaries out of the box.
-
-Summaries are for reading only: there is no chatbot and no prompt box, and message text is passed to the model as data with a fixed JSON output, so a message cannot instruct the model. Setup and sizing: [docker/README.md](docker/README.md#room-summaries-profile-llm) and [docker/server/README.md](docker/server/README.md#room-summaries-optional).
 
 ## Why Konnek
 
@@ -63,6 +43,20 @@ Summaries are for reading only: there is no chatbot and no prompt box, and messa
 - **Built for audits.** An append-only audit log, AES-256-GCM encrypted columns with key rotation, configurable retention, and mandatory OTP for admins.
 - **Secure by default.** Tokens never reach JavaScript, every access is checked against room membership, a strict CSP is in place, and there are no default credentials.
 - **Scales out.** Stateless API nodes fan out through RabbitMQ and Redis, background jobs run on worker nodes, and requests use Java 25 virtual threads.
+
+## AI room summaries
+
+<p align="center">
+  <img src=".github/assets/room-summaries.png" alt="The Release 2.4 group chat in Konnek with the AI summary panel open: an overview of 8 messages, the topics discussed, the decisions taken and a link back to the messages" width="900">
+</p>
+
+**Catch up on a busy room in seconds.** A model running on your own server summarizes each conversation: the topics, the decisions, the action items with owners and due dates, and the open questions, each linked back to its messages.
+
+- **Private.** Runs on Ollama or any OpenAI-compatible server in your network; no message leaves it.
+- **When you need it.** In the background on a schedule the admin sets, or on demand with *Summarize now*. Busy rooms greet you with a "You missed N messages" card.
+- **In sync and under control.** Editing or withdrawing a message updates its summary. Users opt in, rooms can opt out, and admins can switch it off.
+
+Turn it on with `docker compose --profile llm up -d`. Setup and sizing: [docker/README.md](docker/README.md#room-summaries-profile-llm).
 
 ## Install on a server
 
