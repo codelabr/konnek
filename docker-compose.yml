@@ -240,6 +240,11 @@ services:
       SERVER_ADDRESS: 0.0.0.0
       MEILI_URL: http://meilisearch:7700
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      # Room summaries: an OpenAI-compatible LLM endpoint; empty turns summaries off.
+      # With the `llm` profile: http://ollama:11434/v1; an Ollama on this machine: http://host.docker.internal:11434/v1
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b-instruct}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-none}
       # Horizontal scaling: STOMP relay + job queue on RabbitMQ (see the `scale` profile below)
       STOMP_RELAY_HOST: rabbitmq
       RABBITMQ_HOST: rabbitmq
@@ -252,6 +257,9 @@ services:
       KONNEK_ROLES: ${KONNEK_ROLES:-api,worker}
       # OpenAPI spec at http://localhost:8086/v3/api-docs is only reachable inside the Docker network (local dev)
       OPENAPI_ENABLED: "true"
+    extra_hosts:
+      # host.docker.internal on Linux too (Docker Desktop provides it already)
+      - "host.docker.internal:host-gateway"
     volumes:
       - backend_logs:/app/logs
     depends_on:
@@ -285,6 +293,47 @@ services:
       - "127.0.0.1:${WEB_PORT:-8088}:8080"
     depends_on:
       backend:
+        condition: service_healthy
+
+  # --- Room summaries LLM (docker compose --profile llm up -d) ------------------------------------------
+  # Ollama on the Docker network only (no published port). Set LLM_BASE_URL=http://ollama:11434/v1 in .env.
+  ollama:
+    image: ollama/ollama:0.40.22
+    profiles: ["llm"]
+    restart: unless-stopped
+    environment:
+      # The OpenAI-compatible API ignores per-request options, so the context window and keep-alive are set here
+      OLLAMA_CONTEXT_LENGTH: ${LLM_CONTEXT_TOKENS:-16384}
+      OLLAMA_KEEP_ALIVE: 30m
+      # Requests served at once: the total LLM_MAX_CONCURRENCY across worker nodes
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    # NVIDIA GPU (needs the NVIDIA Container Toolkit on the host): uncomment
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # One-shot: downloads LLM_MODEL into the models volume (a no-op once it is there)
+  ollama-pull:
+    image: ollama/ollama:0.40.22
+    profiles: ["llm"]
+    restart: "no"
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${LLM_MODEL:-qwen2.5:7b-instruct}"]
+    depends_on:
+      ollama:
         condition: service_healthy
 
   # --- Multi-node test (docker compose --profile scale up -d) -------------------------------------------
@@ -322,3 +371,4 @@ volumes:
   storage_data:
   backend_logs:
   meili_data:
+  ollama_models:

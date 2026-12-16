@@ -1,5 +1,6 @@
 package com.codelabr.chatserver.support;
 
+import com.codelabr.chatserver.config.JpaConfig;
 import com.codelabr.chatserver.search.MeilisearchClient;
 import com.codelabr.chatserver.search.MessageSearchListener;
 import com.codelabr.chatserver.security.DataEncryptor;
@@ -22,7 +23,8 @@ import org.testcontainers.mysql.MySQLContainer;
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({DataEncryptor.class, EncryptedStringConverter.class, MessageSearchListener.class})
+// JpaConfig turns on auditing, so entities saved through repositories get created_at / updated_at
+@Import({JpaConfig.class, DataEncryptor.class, EncryptedStringConverter.class, MessageSearchListener.class})
 @TestPropertySource(properties = {
         "spring.jpa.hibernate.ddl-auto=validate",
         // Test-only key (32 zero bytes), never a real secret

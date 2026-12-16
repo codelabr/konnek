@@ -289,7 +289,25 @@ export interface ServerSettings {
   messageWithdrawTimeLimitMinutes: number;
   autoArchiveInactiveRooms: boolean;
   inactiveThresholdDays: number;
+  // Room summaries (optional on update: a missing value keeps the stored one)
+  summaryEnabled?: boolean;
+  /** Read only: an LLM endpoint is configured on the server (LLM_BASE_URL) */
+  llmConfigured?: boolean;
+  summaryIntervalMinutes?: number;
+  summaryMinNewMessages?: number;
+  summaryManualMinNewMessages?: number;
+  summaryMaxMessagesPerSegment?: number;
+  summaryMaxRoomsPerRun?: number;
+  summaryManualPerHour?: number;
+  summaryManualPerDay?: number;
+  summaryRoomCooldownMinutes?: number;
+  summaryMaxQueuedManual?: number;
+  summaryRetentionDays?: number;
+  summaryLanguage?: SummaryLanguage;
 }
+
+/** Languages a summary can be written in (SupportedLanguages on the server) */
+export type SummaryLanguage = 'en' | 'es' | 'vi';
 
 /** GET /api/settings/client: server settings visible to every signed-in user */
 export interface ClientSettings {
@@ -328,7 +346,7 @@ export interface CacheClearResult {
 }
 
 /** Result of the live connection test made when the integration settings are loaded */
-export type IntegrationStatus = 'Connected' | 'Unreachable' | 'Not configured';
+export type IntegrationStatus = 'Connected' | 'Unreachable' | 'Not configured' | 'Model missing';
 
 export interface IntegrationSettings {
   keycloak: {
@@ -356,6 +374,12 @@ export interface IntegrationSettings {
   redis: {
     host: string;
     port: number;
+    status: IntegrationStatus;
+  };
+  /** The LLM that writes room summaries (OpenAI-compatible endpoint, e.g. Ollama) */
+  llm?: {
+    baseUrl: string | null;
+    model: string;
     status: IntegrationStatus;
   };
 }

@@ -238,6 +238,23 @@ app:
       index: ${MEILI_INDEX:messages}
       sync-interval-ms: 2000
 
+  summary:
+    # Self-hosted LLM with an OpenAI-compatible API (Ollama, vLLM, llama.cpp server), e.g. http://ollama:11434/v1.
+    # Empty = room summaries are unavailable, whatever the admin setting says.
+    llm:
+      base-url: ${LLM_BASE_URL:}
+      model: ${LLM_MODEL:qwen2.5:7b-instruct}
+      api-key: ${LLM_API_KEY:}
+      connect-timeout-ms: ${LLM_CONNECT_TIMEOUT_MS:3000}
+      read-timeout-ms: ${LLM_READ_TIMEOUT_MS:180000}
+      # Summary jobs each worker node runs at once; the real throttle on the model
+      max-concurrency: ${LLM_MAX_CONCURRENCY:1}
+      # Context window requested per call (Ollama num_ctx); the transcript is cut to fit
+      context-tokens: ${LLM_CONTEXT_TOKENS:16384}
+      # OpenAI reasoning_effort: "none" stops reasoning models (qwen3, deepseek-r1) from thinking before the
+      # JSON answer, which can take minutes; empty leaves it out for servers that reject the parameter
+      reasoning-effort: ${LLM_REASONING_EFFORT:none}
+
   security:
     # AES-256 key (base64 of 32 bytes) for encrypting sensitive columns such as SIP passwords.
     # Required at startup; never change it without re-encrypting existing data.

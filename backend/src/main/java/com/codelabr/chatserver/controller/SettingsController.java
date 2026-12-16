@@ -11,6 +11,7 @@ import com.codelabr.chatserver.service.AuditService;
 import com.codelabr.chatserver.service.ClientSettingsService;
 import com.codelabr.chatserver.service.MaintenanceService;
 import com.codelabr.chatserver.service.SettingsService;
+import com.codelabr.chatserver.summary.RoomSummaryMaintenance;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -41,6 +43,7 @@ public class SettingsController {
     private final MaintenanceService maintenanceService;
     private final AuditService auditService;
     private final ClientSettingsService clientSettingsService;
+    private final RoomSummaryMaintenance roomSummaryMaintenance;
 
     @GetMapping("/profile")
     public ResponseEntity<AdminProfileDTO> getAdminProfile(@AuthenticationPrincipal Jwt jwt) {
@@ -104,5 +107,13 @@ public class SettingsController {
         auditService.record(AuditService.MAINTENANCE_CACHE_CLEAR, "SYSTEM", null,
                 Map.of("keysRemoved", result.keysRemoved(), "keysRemovedByPattern", result.keysRemovedByPattern()));
         return ResponseEntity.ok(result);
+    }
+
+    /** "Delete all summaries": removes every room summary segment; returns how many were deleted. */
+    @DeleteMapping("/summaries")
+    public ResponseEntity<Map<String, Long>> deleteAllSummaries() {
+        long deleted = roomSummaryMaintenance.deleteAll();
+        auditService.record(AuditService.ROOM_SUMMARIES_PURGED, "SYSTEM", null, Map.of("segmentsDeleted", deleted));
+        return ResponseEntity.ok(Map.of("segmentsDeleted", deleted));
     }
 }

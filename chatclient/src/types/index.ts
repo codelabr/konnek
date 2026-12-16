@@ -7,3 +7,4 @@ export * from './poll';
 export * from './forward';
 export * from './classification';
 export * from './search';
+export * from './summary';

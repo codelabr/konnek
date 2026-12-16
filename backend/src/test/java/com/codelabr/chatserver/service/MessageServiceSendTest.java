@@ -13,6 +13,7 @@ import com.codelabr.chatserver.repository.MessageUserDeletionRepository;
 import com.codelabr.chatserver.repository.RoomRepository;
 import com.codelabr.chatserver.repository.UserRoomSettingsRepository;
 import com.codelabr.chatserver.search.MessageSearchService;
+import com.codelabr.chatserver.summary.RoomSummaryInvalidator;
 import com.codelabr.chatserver.websocket.model.SendMessageRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -71,7 +72,8 @@ class MessageServiceSendTest {
                 roomRepository, membership, mock(MediaRepository.class), userService,
                 messagingTemplate, settingsService, mock(UserRoomSettingsRepository.class),
                 mock(FriendRepository.class), mock(MessageSearchService.class),
-                new MessageContentValidator(settingsService, new JsonMapper()), archiveNotifier);
+                new MessageContentValidator(settingsService, new JsonMapper()), archiveNotifier,
+                mock(RoomSummaryInvalidator.class));
 
         alice = User.builder().username("alice").displayName("Alice").keycloakId(KC).build();
         alice.setId(1L);

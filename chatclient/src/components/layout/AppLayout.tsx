@@ -5,7 +5,7 @@ import { TopBar } from './TopBar';
 import { MasterPanel } from './MasterPanel';
 import { ContactsSidebar } from './ContactsSidebar';
 import { ContactsContent } from '../contacts/ContactsContent';
-import { LazyRightPanel, LazySearchPanel } from './lazyPanels';
+import { LazyRightPanel, LazySearchPanel, LazySummaryPanel } from './lazyPanels';
 import { NotificationPermissionModal } from '../modals/NotificationPermissionModal';
 import { useUIStore } from '../../store/uiStore';
 import { useChatStore } from '../../store/chatStore';
@@ -18,6 +18,7 @@ const MOBILE_BREAKPOINT = 1024;
 export function AppLayout() {
   const isRightPanelOpen = useUIStore((state) => state.isRightPanelOpen);
   const isSearchPanelOpen = useUIStore((state) => state.isSearchPanelOpen);
+  const isSummaryPanelOpen = useUIStore((state) => state.isSummaryPanelOpen);
   const isMobileMenuOpen = useUIStore((state) => state.isMobileMenuOpen);
   const setMobileMenuOpen = useUIStore((state) => state.setMobileMenuOpen);
   const activeNavTab = useUIStore((state) => state.activeNavTab);
@@ -124,6 +125,13 @@ export function AppLayout() {
         {!isContactsView && isSearchPanelOpen && (
           <Suspense fallback={null}>
             <LazySearchPanel />
+          </Suspense>
+        )}
+
+        {/* Summary Panel - Slides from right */}
+        {!isContactsView && isSummaryPanelOpen && (
+          <Suspense fallback={null}>
+            <LazySummaryPanel />
           </Suspense>
         )}
       </div>

@@ -356,6 +356,72 @@ button.konnek-btn-primary.is-busy::after {
 }
 .konnek-link-button:hover { color: var(--kn-brand-hover); text-decoration: underline; }
 
+/* ── Authenticator setup: numbered steps ──────────────────────────────── */
+
+.kn-steps { margin: 0 0 24px; padding: 0; list-style: none; }
+.kn-step { display: flex; gap: 14px; }
+.kn-step + .kn-step { margin-top: 18px; }
+.kn-step-number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--kn-brand-pale);
+  color: var(--kn-brand);
+  font-size: 13px;
+  font-weight: 600;
+}
+.kn-step-body { flex: 1; min-width: 0; padding-top: 3px; }
+.kn-step-title { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.5; color: var(--kn-ink); }
+.kn-step-link { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 500; }
+
+.kn-app-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.kn-app {
+  padding: 4px 10px;
+  border: 1px solid var(--kn-edge);
+  border-radius: 999px;
+  background: var(--kn-canvas);
+  font-size: 12px;
+  color: var(--kn-muted);
+}
+
+.kn-qr {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--kn-edge);
+  border-radius: var(--kn-radius-tile);
+  background: #fff;
+  line-height: 0;
+}
+.kn-qr img { display: block; width: 168px; height: 168px; image-rendering: pixelated; }
+
+.kn-secret {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--kn-brand-soft);
+  border-radius: var(--kn-radius-ctl);
+  background: var(--kn-canvas);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+  letter-spacing: .06em;
+  color: var(--kn-ink);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.kn-totp-policy { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; font-size: 12px; }
+.kn-totp-policy div { display: flex; gap: 4px; }
+.kn-totp-policy dt { color: var(--kn-muted); font-weight: 400; }
+.kn-totp-policy dt::after { content: ":"; }
+.kn-totp-policy dd { margin: 0; color: var(--kn-ink); font-weight: 500; }
+
+.kn-required { margin-left: 2px; color: var(--kn-alarm); }
+.kn-optional { margin-left: 4px; font-weight: 400; color: var(--kn-muted); }
+.konnek-otp-input.is-invalid { border-color: var(--kn-alarm); }
+.konnek-otp-input.is-invalid:focus { box-shadow: inset 0 0 0 1px var(--kn-alarm); }
+
 /* ── Messages ─────────────────────────────────────────────────────────── */
 
 .kn-alert {

@@ -14,6 +14,7 @@ export interface DialogOrigin {
 interface UIState {
   isRightPanelOpen: boolean;
   isSearchPanelOpen: boolean;
+  isSummaryPanelOpen: boolean;
   showEmojiPicker: boolean;
   showNewChatModal: boolean;
   showNewGroupModal: boolean;
@@ -39,6 +40,8 @@ interface UIState {
   closeRightPanel: () => void;
   openSearchPanel: () => void;
   closeSearchPanel: () => void;
+  openSummaryPanel: () => void;
+  closeSummaryPanel: () => void;
   setShowEmojiPicker: (show: boolean) => void;
   toggleNewChatModal: (e?: React.MouseEvent) => void;
   toggleNewGroupModal: (e?: React.MouseEvent) => void;
@@ -70,6 +73,7 @@ interface UIState {
 export const useUIStore = create<UIState>((set) => ({
   isRightPanelOpen: false,
   isSearchPanelOpen: false,
+  isSummaryPanelOpen: false,
   showEmojiPicker: false,
   showNewChatModal: false,
   showNewGroupModal: false,
@@ -93,6 +97,7 @@ export const useUIStore = create<UIState>((set) => ({
 
   toggleRightPanel: () => set((state) => ({
     isRightPanelOpen: !state.isRightPanelOpen,
+    isSummaryPanelOpen: state.isRightPanelOpen ? state.isSummaryPanelOpen : false,
   })),
 
   closeRightPanel: () => set({ isRightPanelOpen: false }),
@@ -100,9 +105,15 @@ export const useUIStore = create<UIState>((set) => ({
   openSearchPanel: () => set({
     isSearchPanelOpen: true,
     isRightPanelOpen: false, // Close right panel when opening search
+    isSummaryPanelOpen: false,
   }),
 
   closeSearchPanel: () => set({ isSearchPanelOpen: false }),
+
+  // Opening one side panel closes the others
+  openSummaryPanel: () => set({ isSummaryPanelOpen: true, isSearchPanelOpen: false, isRightPanelOpen: false }),
+
+  closeSummaryPanel: () => set({ isSummaryPanelOpen: false }),
 
   setShowEmojiPicker: (show) => set({ showEmojiPicker: show }),
   toggleNewChatModal: (e) => set((state) => ({

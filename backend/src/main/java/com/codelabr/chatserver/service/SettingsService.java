@@ -9,6 +9,8 @@ import com.codelabr.chatserver.dto.ServerSettingsDTO;
 import com.codelabr.chatserver.dto.SystemInfoDTO;
 import com.codelabr.chatserver.repository.MediaRepository;
 import com.codelabr.chatserver.repository.ServerConfigurationRepository;
+import com.codelabr.chatserver.summary.LlmClient;
+import com.codelabr.chatserver.summary.SummaryProperties;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -71,6 +73,8 @@ public class SettingsService {
     private final RestTemplate restTemplate;
     private final JdbcTemplate jdbcTemplate;
     private final ObjectProvider<BuildProperties> buildProperties;
+    private final LlmClient llmClient;
+    private final SummaryProperties summaryProperties;
 
     @Value("${spring.servlet.multipart.max-file-size:100MB}")
     private DataSize multipartMaxFileSize = DataSize.ofMegabytes(100);
@@ -224,6 +228,7 @@ public class SettingsService {
         config.setMessageWithdrawTimeLimitMinutes(settings.getMessageWithdrawTimeLimitMinutes());
         config.setAutoArchiveInactiveRooms(settings.getAutoArchiveInactiveRooms());
         config.setInactiveThresholdDays(settings.getInactiveThresholdDays());
+        applySummarySettings(config, settings);
         config.setUpdatedBy(admin.getUsername());
 
         config = serverConfigurationRepository.save(config);
@@ -270,12 +275,28 @@ public class SettingsService {
                 .status(status(testRedisConnection()))
                 .build();
 
+        IntegrationSettingsDTO.LlmSettings llm = IntegrationSettingsDTO.LlmSettings.builder()
+                .baseUrl(summaryProperties.getBaseUrl())
+                .model(summaryProperties.getModel())
+                .status(llmStatus(llmClient.status()))
+                .build();
+
         return IntegrationSettingsDTO.builder()
                 .keycloak(keycloak)
                 .livekit(livekit)
                 .storage(storage)
                 .redis(redis)
+                .llm(llm)
                 .build();
+    }
+
+    static String llmStatus(LlmClient.Status status) {
+        return switch (status) {
+            case CONNECTED -> IntegrationSettingsDTO.STATUS_CONNECTED;
+            case UNREACHABLE -> IntegrationSettingsDTO.STATUS_UNREACHABLE;
+            case NOT_CONFIGURED -> IntegrationSettingsDTO.STATUS_NOT_CONFIGURED;
+            case MODEL_MISSING -> IntegrationSettingsDTO.STATUS_MODEL_MISSING;
+        };
     }
 
     private static String status(boolean reachable) {
@@ -290,6 +311,7 @@ public class SettingsService {
             case "keycloak" -> testKeycloakConnection();
             case "livekit" -> isLiveKitConfigured() && testLiveKitConnection();
             case "sip" -> testSipConnection();
+            case "llm" -> llmClient.status() == LlmClient.Status.CONNECTED;
             default -> false;
         };
         result.put("success", success);
@@ -340,11 +362,12 @@ public class SettingsService {
     }
 
     private ServerSettingsDTO buildSettingsDto(ServerConfiguration config) {
-        return ServerSettingsDTO.builder()
+        return withSummarySettings(ServerSettingsDTO.builder(), config)
                 .serverName(config.getServerName())
                 .maxFileUploadSizeMB(config.getMaxFileUploadSizeMB())
                 .uploadSizeCapMB(multipartMaxFileSize != null && multipartMaxFileSize.toBytes() > 0
                         ? multipartMaxFileSize.toMegabytes() : null)
+                .llmConfigured(summaryProperties.isLlmConfigured())
                 .maxMessageLength(config.getMaxMessageLength())
                 .maxRoomMembers(config.getMaxRoomMembers())
                 .maxRoomsPerUser(config.getMaxRoomsPerUser())
@@ -354,6 +377,39 @@ public class SettingsService {
                 .autoArchiveInactiveRooms(config.getAutoArchiveInactiveRooms())
                 .inactiveThresholdDays(config.getInactiveThresholdDays())
                 .build();
+    }
+
+    /** Copies the summary settings that are present; absent ones keep their stored value. */
+    static void applySummarySettings(ServerConfiguration config, ServerSettingsDTO settings) {
+        if (settings.getSummaryEnabled() != null) config.setSummaryEnabled(settings.getSummaryEnabled());
+        if (settings.getSummaryIntervalMinutes() != null) config.setSummaryIntervalMinutes(settings.getSummaryIntervalMinutes());
+        if (settings.getSummaryMinNewMessages() != null) config.setSummaryMinNewMessages(settings.getSummaryMinNewMessages());
+        if (settings.getSummaryManualMinNewMessages() != null) config.setSummaryManualMinNewMessages(settings.getSummaryManualMinNewMessages());
+        if (settings.getSummaryMaxMessagesPerSegment() != null) config.setSummaryMaxMessagesPerSegment(settings.getSummaryMaxMessagesPerSegment());
+        if (settings.getSummaryMaxRoomsPerRun() != null) config.setSummaryMaxRoomsPerRun(settings.getSummaryMaxRoomsPerRun());
+        if (settings.getSummaryManualPerHour() != null) config.setSummaryManualPerHour(settings.getSummaryManualPerHour());
+        if (settings.getSummaryManualPerDay() != null) config.setSummaryManualPerDay(settings.getSummaryManualPerDay());
+        if (settings.getSummaryRoomCooldownMinutes() != null) config.setSummaryRoomCooldownMinutes(settings.getSummaryRoomCooldownMinutes());
+        if (settings.getSummaryMaxQueuedManual() != null) config.setSummaryMaxQueuedManual(settings.getSummaryMaxQueuedManual());
+        if (settings.getSummaryRetentionDays() != null) config.setSummaryRetentionDays(settings.getSummaryRetentionDays());
+        if (settings.getSummaryLanguage() != null) config.setSummaryLanguage(settings.getSummaryLanguage());
+    }
+
+    static ServerSettingsDTO.ServerSettingsDTOBuilder withSummarySettings(ServerSettingsDTO.ServerSettingsDTOBuilder builder,
+                                                                         ServerConfiguration config) {
+        return builder
+                .summaryEnabled(config.getSummaryEnabled())
+                .summaryIntervalMinutes(config.getSummaryIntervalMinutes())
+                .summaryMinNewMessages(config.getSummaryMinNewMessages())
+                .summaryManualMinNewMessages(config.getSummaryManualMinNewMessages())
+                .summaryMaxMessagesPerSegment(config.getSummaryMaxMessagesPerSegment())
+                .summaryMaxRoomsPerRun(config.getSummaryMaxRoomsPerRun())
+                .summaryManualPerHour(config.getSummaryManualPerHour())
+                .summaryManualPerDay(config.getSummaryManualPerDay())
+                .summaryRoomCooldownMinutes(config.getSummaryRoomCooldownMinutes())
+                .summaryMaxQueuedManual(config.getSummaryMaxQueuedManual())
+                .summaryRetentionDays(config.getSummaryRetentionDays())
+                .summaryLanguage(config.getSummaryLanguage());
     }
 
     // ==================== Connection tests ====================

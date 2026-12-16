@@ -58,6 +58,11 @@ const DEFAULT_USER_SETTINGS: UserSettings = {
   reconnectTimeoutSeconds: 30,
   // Language
   language: DEFAULT_LANGUAGE, // same default as i18n (fallbackLng) and App.tsx
+  // Room summaries (off until the user turns them on)
+  summaryEnabled: false,
+  summaryDirect: true,
+  summaryGroup: true,
+  summaryChannel: true,
 };
 
 // Server settings are reloaded at most this often (on window focus and by the periodic refresh)

@@ -11,6 +11,7 @@ import {
   AlertCircle,
   RotateCcw,
   Volume2,
+  Sparkles,
 } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { useSettingsStore, type LocalSettings, type UserSettings } from '../../store/settingsStore';
@@ -18,9 +19,10 @@ import { DraggableDialog } from '../common/DraggableDialog';
 import { CustomSelect } from '../common/CustomSelect';
 import { notificationService } from '../../services/notificationService';
 import { DEFAULT_LANGUAGE, LANGUAGES } from '../../i18n';
+import { SummarySettings } from '../summary/SummarySettings';
 
 // Category definitions
-type SettingsCategory = 'appearance' | 'notifications' | 'chat' | 'privacy' | 'language' | 'media' | 'calls';
+type SettingsCategory = 'appearance' | 'notifications' | 'chat' | 'privacy' | 'language' | 'media' | 'calls' | 'summaries';
 
 interface CategoryConfig {
   id: SettingsCategory;
@@ -36,6 +38,8 @@ const CATEGORIES: CategoryConfig[] = [
   { id: 'privacy', icon: Shield, labelKey: 'settings.categories.privacy' },
   { id: 'language', icon: Globe, labelKey: 'settings.categories.language' },
   { id: 'media', icon: Image, labelKey: 'settings.categories.media' },
+  // Shown only while the server offers summaries
+  { id: 'summaries', icon: Sparkles, labelKey: 'settings.categories.summaries' },
 ];
 
 // Draft state combining local and synced settings
@@ -59,9 +63,12 @@ export function SettingsDialog() {
   const setMessageDensity = useSettingsStore((state) => state.setMessageDensity);
   const setTimeFormat = useSettingsStore((state) => state.setTimeFormat);
   const setSoundVolume = useSettingsStore((state) => state.setSoundVolume);
+  const summariesAvailable = useSettingsStore((state) => state.clientSettings?.summariesAvailable ?? false);
 
   // Local component state
-  const [activeCategory, setActiveCategory] = useState<SettingsCategory>('appearance');
+  const [selectedCategory, setActiveCategory] = useState<SettingsCategory>('appearance');
+  const categories = CATEGORIES.filter((c) => c.id !== 'summaries' || summariesAvailable);
+  const activeCategory = categories.some((c) => c.id === selectedCategory) ? selectedCategory : 'appearance';
   const [draft, setDraft] = useState<DraftSettings>({ local: storeLocal, synced: storeSynced });
   const [showDiscardWarning, setShowDiscardWarning] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -177,6 +184,10 @@ export function SettingsDialog() {
       shareAudioOnScreenShare: false,
       reconnectTimeoutSeconds: 30,
       language: DEFAULT_LANGUAGE,
+      summaryEnabled: false,
+      summaryDirect: true,
+      summaryGroup: true,
+      summaryChannel: true,
     };
 
     setDraft({ local: defaultLocal, synced: defaultSynced });
@@ -536,6 +547,15 @@ export function SettingsDialog() {
           </div>
         );
 
+      case 'summaries':
+        return (
+          <SummarySettings
+            settings={draft.synced}
+            onChange={(key, value) => updateSyncedDraft(key, value)}
+            renderToggle={renderToggle}
+          />
+        );
+
       case 'media':
         return (
           <div>
@@ -707,7 +727,7 @@ export function SettingsDialog() {
           {/* Sidebar */}
           <div className="w-48 flex-shrink-0 border-r border-gray-200 pr-4 overflow-y-auto">
             <nav className="space-y-1">
-              {CATEGORIES.map((category) => {
+              {categories.map((category) => {
                 const Icon = category.icon;
                 const isActive = activeCategory === category.id;
                 return (

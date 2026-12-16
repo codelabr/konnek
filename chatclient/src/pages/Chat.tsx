@@ -14,6 +14,7 @@ import { WelcomeCarousel } from '../components/layout/WelcomeCarousel';
 import { TextSelectionContextMenu } from '../components/chat/TextSelectionContextMenu';
 import { MountWhenOpened } from '../components/common/MountWhenOpened';
 import { ActiveCallBanner } from '../components/call/ActiveCallBanner';
+import { MissedSummaryCard } from '../components/summary/MissedSummaryCard';
 import { messageApi } from '../api/messageApi';
 import { roomSettingsApi } from '../api/roomSettingsApi';
 import { websocketService } from '../services/websocketService';
@@ -578,6 +579,8 @@ export function Chat() {
               <PinnedMessagesBar roomId={activeRoomId!} onMessageClick={scrollToMessage} />
             </div>
           )}
+          {/* "You missed N messages" summary card; keyed so it reads the unread count of each room it opens */}
+          <MissedSummaryCard key={activeRoom.id} room={activeRoom} />
         </div>
 
         {/* Overlay to dim message area when pinned messages expanded */}

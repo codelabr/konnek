@@ -2,6 +2,7 @@ package com.codelabr.chatserver.service;
 
 import com.codelabr.chatserver.repository.RoomRepository;
 import com.codelabr.chatserver.exception.AccessDeniedException;
+import com.codelabr.chatserver.exception.ResourceNotFoundException;
 import com.codelabr.chatserver.domain.Message;
 import com.codelabr.chatserver.domain.Reaction;
 import com.codelabr.chatserver.domain.User;
@@ -44,7 +45,7 @@ public class ReactionService {
     public ReactionResult addReaction(String keycloakId, Long messageId, String emoji) {
         User user = userService.findByKeycloakId(keycloakId);
         Message message = messageRepository.findById(messageId)
-                .orElseThrow(() -> new RuntimeException("Message not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Message", messageId));
 
         if (!roomMembershipService.isMember(message.getRoom().getId(), user.getId())) {
             throw new AccessDeniedException("NOT_ROOM_MEMBER", "You are not a member of this room");
@@ -136,7 +137,7 @@ public class ReactionService {
                 keycloakId, messageId, user.getId());
 
         Message message = messageRepository.findById(messageId)
-                .orElseThrow(() -> new RuntimeException("Message not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Message", messageId));
 
         if (!roomMembershipService.isMember(message.getRoom().getId(), user.getId())) {
             throw new AccessDeniedException("NOT_ROOM_MEMBER", "You are not a member of this room");

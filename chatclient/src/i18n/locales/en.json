@@ -257,7 +257,8 @@
       "privacy": "Privacy",
       "language": "Language",
       "media": "Media",
-      "calls": "Calls"
+      "calls": "Calls",
+      "summaries": "Summaries"
     },
     "appearance": {
       "fontSize": "Font Size",
@@ -366,6 +367,18 @@
       "shareAudioOnScreenShareDescription": "Include system audio when sharing your screen",
       "reconnectTimeout": "Reconnect Timeout",
       "reconnectTimeoutDescription": "How long to wait for reconnection if disconnected"
+    },
+    "summaries": {
+      "enable": "Show room summaries",
+      "enableDescription": "A local AI summarizes conversations in the background, so you can catch up on what you missed. It only summarizes; you cannot chat with it.",
+      "rooms": "Summarize",
+      "roomsAll": "All rooms",
+      "roomsOnly": "Only these rooms",
+      "direct": "Direct messages",
+      "group": "Private groups",
+      "channel": "Joined public channels",
+      "chooseOne": "Choose at least one type of room.",
+      "privacy": "Summaries are shared with other members of the room who also turned them on. Anyone who started a group or channel can turn them off for that room."
     }
   },
   "language": {
@@ -1354,5 +1367,55 @@
   "passwordChange": {
     "success": "Your password has been changed.",
     "error": "Your password could not be changed. Please try again."
+  },
+  "summary": {
+    "open": "Summarize with AI",
+    "title": "Summary",
+    "close": "Close",
+    "summarizeNow": "Summarize now",
+    "summarizing": "Summarizing…",
+    "upToDate": "Up to date",
+    "availableIn_one": "Available in {{count}} min",
+    "availableIn_other": "Available in {{count}} min",
+    "remaining": "{{hour}} left this hour, {{day}} today",
+    "queued": "Summary requested. It appears here in a moment.",
+    "nothingNew": "Nothing new to summarize.",
+    "limitReached": "You reached the limit for summary requests. Try again later.",
+    "cooldown": "This room was summarized a moment ago. Try again later.",
+    "busy": "Summaries are busy. Try again shortly.",
+    "unavailable": "Summaries are not available right now.",
+    "requestFailed": "Could not request a summary.",
+    "pending_one": "{{count}} new message since the last summary",
+    "pending_other": "{{count}} new messages since the last summary",
+    "nextAround": "next summary around {{time}}",
+    "messages_one": "{{count}} message",
+    "messages_other": "{{count}} messages",
+    "topics": "Topics",
+    "decisions": "Decisions",
+    "actionItems": "Action items",
+    "openQuestions": "Open questions",
+    "due": "due {{due}}",
+    "jump": "Jump to messages",
+    "footer": "AI-generated, may be inaccurate.",
+    "newSummary": "New summary",
+    "loadOlder": "Load older summaries",
+    "emptyTitle": "No summary yet",
+    "emptyDescription": "A summary appears here once the room has enough new messages.",
+    "offTitle": "Summaries are off",
+    "offForUser": "Turn on summaries for this kind of room in Settings → Summaries.",
+    "openSettings": "Open settings",
+    "roomOff": "Summaries are turned off for this room.",
+    "unavailableTitle": "Summaries are not available",
+    "loadError": "Could not load the summaries.",
+    "retry": "Retry",
+    "missedTitle_one": "You missed {{count}} message",
+    "missedTitle_other": "You missed {{count}} messages",
+    "openSummary": "Open summary",
+    "dismiss": "Dismiss",
+    "roomToggle": "Allow summaries in this room",
+    "roomToggleDescription": "Members who turned summaries on can read a summary of this room.",
+    "roomToggleConfirm": "Turn off summaries for this room? Existing summaries are deleted for everyone.",
+    "turnOff": "Turn off",
+    "roomToggleError": "Could not change the summary setting."
   }
 }

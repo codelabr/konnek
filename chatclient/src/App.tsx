@@ -18,7 +18,7 @@ import { AppModals } from './components/modals/AppModals';
 import { appModalLoaders } from './components/modals/appModalLoaders';
 import { loadLiveKit } from './services/livekitLoader';
 import { prefetchWhenIdle } from './utils/prefetch';
-import { loadRightPanel, loadSearchPanel } from './components/layout/lazyPanels';
+import { loadRightPanel, loadSearchPanel, loadSummaryPanel } from './components/layout/lazyPanels';
 import { useSettingsStore } from './store/settingsStore';
 import { LiveLocationProvider } from './contexts/LiveLocationContext';
 import { DownloadProvider } from './contexts/DownloadContext';
@@ -120,6 +120,7 @@ function App() {
       loadLiveKit,
       loadRightPanel,
       loadSearchPanel,
+      loadSummaryPanel,
       ...appModalLoaders,
       () => import('./components/chat/ForwardDialog'),
       () => import('./components/chat/EmojiPickerPanel'),

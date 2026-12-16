@@ -1,6 +1,7 @@
 package com.codelabr.chatserver.exception;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -31,6 +32,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleFriendshipRequired(FriendshipRequiredException ex) {
         log.debug("Friendship required: {}", ex.getMessage());
         return buildResponse(ex, Map.of("targetUserId", ex.getTargetUserId()));
+    }
+
+    @ExceptionHandler(SummaryLimitException.class)
+    public ResponseEntity<ErrorResponse> handleSummaryLimit(SummaryLimitException ex) {
+        log.debug("Summary limit [{}]: {}", ex.getErrorCode(), ex.getMessage());
+        long seconds = ex.retryAfterSeconds();
+        ResponseEntity<ErrorResponse> response = buildResponse(ex, Map.of("retryAfterSeconds", seconds));
+        return ResponseEntity.status(response.getStatusCode())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds))
+                .body(response.getBody());
     }
 
     @ExceptionHandler(ChatException.class)

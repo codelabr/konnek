@@ -45,6 +45,12 @@ public class UserSettingsDTO {
     private Boolean shareAudioOnScreenShare;
     private Integer reconnectTimeoutSeconds;
 
+    // ===== Summaries =====
+    private Boolean summaryEnabled;
+    private Boolean summaryDirect;
+    private Boolean summaryGroup;
+    private Boolean summaryChannel;
+
     // ===== Language (from User entity) =====
     private String language;
 
@@ -84,6 +90,11 @@ public class UserSettingsDTO {
                 .dataSaverMode(settings.getDataSaverMode())
                 .shareAudioOnScreenShare(settings.getShareAudioOnScreenShare())
                 .reconnectTimeoutSeconds(settings.getReconnectTimeoutSeconds())
+                // Summaries
+                .summaryEnabled(settings.getSummaryEnabled())
+                .summaryDirect(settings.getSummaryDirect())
+                .summaryGroup(settings.getSummaryGroup())
+                .summaryChannel(settings.getSummaryChannel())
                 // Language
                 .language(language)
                 .build();
@@ -120,6 +131,11 @@ public class UserSettingsDTO {
                 .dataSaverMode(false)
                 .shareAudioOnScreenShare(false)
                 .reconnectTimeoutSeconds(30)
+                // Summaries
+                .summaryEnabled(false)
+                .summaryDirect(true)
+                .summaryGroup(true)
+                .summaryChannel(true)
                 // Language
                 .language(SupportedLanguages.orDefault(language))
                 .build();
@@ -150,5 +166,10 @@ public class UserSettingsDTO {
         if (dataSaverMode != null) settings.setDataSaverMode(dataSaverMode);
         if (shareAudioOnScreenShare != null) settings.setShareAudioOnScreenShare(shareAudioOnScreenShare);
         if (reconnectTimeoutSeconds != null) settings.setReconnectTimeoutSeconds(reconnectTimeoutSeconds);
+        // Summaries
+        if (summaryEnabled != null) settings.setSummaryEnabled(summaryEnabled);
+        if (summaryDirect != null) settings.setSummaryDirect(summaryDirect);
+        if (summaryGroup != null) settings.setSummaryGroup(summaryGroup);
+        if (summaryChannel != null) settings.setSummaryChannel(summaryChannel);
     }
 }

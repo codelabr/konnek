@@ -61,6 +61,66 @@ public class ServerConfiguration {
     @Column(nullable = false)
     private Integer inactiveThresholdDays;
 
+    // Room summaries (local LLM); also needs LLM_BASE_URL
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean summaryEnabled = false;
+
+    /** Minimum time between two summaries of the same room. */
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer summaryIntervalMinutes = 30;
+
+    /** New messages a room needs before a scheduled summary. */
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer summaryMinNewMessages = 10;
+
+    /** New messages needed before "Summarize now" does any work. */
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer summaryManualMinNewMessages = 3;
+
+    /** Larger backlogs are split into several segments. */
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer summaryMaxMessagesPerSegment = 300;
+
+    /** Rooms queued per planner run. */
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer summaryMaxRoomsPerRun = 50;
+
+    /** "Summarize now" requests per user and hour; 0 hides the button. */
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer summaryManualPerHour = 5;
+
+    /** "Summarize now" requests per user and day. */
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer summaryManualPerDay = 20;
+
+    /** Minimum time between two manual summaries of the same room. */
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer summaryRoomCooldownMinutes = 5;
+
+    /** Manual jobs waiting at once before new requests get "busy". */
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer summaryMaxQueuedManual = 20;
+
+    /** Segments older than this are deleted by the daily job. */
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer summaryRetentionDays = 30;
+
+    /** Language of every summary (SupportedLanguages code). */
+    @Column(nullable = false, length = 5)
+    @Builder.Default
+    private String summaryLanguage = "en";
+
     @CreationTimestamp
     @Column(updatable = false)
     private Instant createdAt;

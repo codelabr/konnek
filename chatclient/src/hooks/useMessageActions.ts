@@ -5,6 +5,8 @@ import { mediaApi } from '../api/mediaApi';
 import { useChatStore } from '../store/chatStore';
 import { useAuthStore } from '../store/authStore';
 import { useToastStore } from '../store/toastStore';
+import { useSettingsStore } from '../store/settingsStore';
+import { getServerErrorCode } from '../utils/apiError';
 import type { Message } from '../types';
 
 interface UseMessageActionsParams {
@@ -412,7 +414,10 @@ export function useMessageActions({
           // Restore message on error
           useChatStore.getState().restoreMessage(message.roomId, messageToRestore, messageIndex);
           useToastStore.getState().addToast({
-            message: t('message.deleteError'),
+            // The time limit can pass while the undo toast is showing
+            message: getServerErrorCode(error) === 'WITHDRAW_TIME_LIMIT_PASSED'
+              ? t('message.withdrawExpired', { minutes: useSettingsStore.getState().getMessageWithdrawTimeLimitMinutes() })
+              : t('message.deleteError'),
             type: 'error',
             duration: 3000,
           });

@@ -3,7 +3,8 @@ import { Save24Regular, ArrowReset24Regular } from '@fluentui/react-icons';
 import { useServerSettings } from '@/hooks/useSettings';
 import { useToast } from '@/components/common/ToastContextValue';
 import { getServerErrorMessage } from '@/utils/apiError';
-import type { ServerSettings } from '@/types';
+import type { ServerSettings, SummaryLanguage } from '@/types';
+import RoomSummarySettings from './RoomSummarySettings';
 
 type NumberField =
   | 'maxFileUploadSizeMB'
@@ -13,7 +14,20 @@ type NumberField =
   | 'messageRetentionDays'
   | 'messageEditTimeLimitMinutes'
   | 'messageWithdrawTimeLimitMinutes'
-  | 'inactiveThresholdDays';
+  | 'inactiveThresholdDays'
+  | SummaryNumberField;
+
+type SummaryNumberField =
+  | 'summaryIntervalMinutes'
+  | 'summaryMinNewMessages'
+  | 'summaryMaxMessagesPerSegment'
+  | 'summaryMaxRoomsPerRun'
+  | 'summaryRetentionDays'
+  | 'summaryManualPerHour'
+  | 'summaryManualPerDay'
+  | 'summaryRoomCooldownMinutes'
+  | 'summaryManualMinNewMessages'
+  | 'summaryMaxQueuedManual';
 
 interface NumberFieldSpec {
   label: string;
@@ -61,12 +75,71 @@ const NUMBER_FIELDS: Record<NumberField, NumberFieldSpec> = {
     max: 3650,
     hint: 'A group or channel with no message for this many days counts as inactive.',
   },
+  summaryIntervalMinutes: {
+    label: 'Summary Interval (minutes)',
+    min: 5,
+    max: 1440,
+    hint: 'A room is summarized at most this often, when it has enough new messages.',
+  },
+  summaryMinNewMessages: {
+    label: 'Min New Messages',
+    min: 1,
+    max: 1000,
+    hint: 'New messages a room needs before a scheduled summary runs.',
+  },
+  summaryMaxMessagesPerSegment: {
+    label: 'Max Messages per Summary',
+    min: 20,
+    max: 1000,
+    hint: 'A longer backlog is split into several summaries.',
+  },
+  summaryMaxRoomsPerRun: {
+    label: 'Max Rooms per Run',
+    min: 1,
+    max: 1000,
+    hint: 'Rooms queued per minute at most; protects the LLM from bursts.',
+  },
+  summaryRetentionDays: {
+    label: 'Summary Retention (days)',
+    min: 1,
+    max: 3650,
+    hint: 'Summaries are deleted daily after this many days, and never outlive the messages they describe.',
+  },
+  summaryManualPerHour: {
+    label: 'Per User per Hour',
+    min: 0,
+    max: 100,
+    hint: '0 hides the "Summarize now" button.',
+  },
+  summaryManualPerDay: { label: 'Per User per Day', min: 0, max: 100 },
+  summaryRoomCooldownMinutes: {
+    label: 'Room Cooldown (minutes)',
+    min: 0,
+    max: 120,
+    hint: 'Time after a summary before anyone can summarize the same room again.',
+  },
+  summaryManualMinNewMessages: {
+    label: 'Min New Messages',
+    min: 1,
+    max: 1000,
+    hint: 'With fewer new messages the room is reported as up to date and no request is used.',
+  },
+  summaryMaxQueuedManual: {
+    label: 'Max Waiting Requests',
+    min: 1,
+    max: 500,
+    hint: 'Across the server; above this, "Summarize now" asks users to try again shortly.',
+  },
 };
+
+const DEFAULT_SUMMARY_LANGUAGE: SummaryLanguage = 'en';
 
 interface FormState {
   serverName: string;
   numbers: Record<NumberField, string>;
   autoArchiveInactiveRooms: boolean;
+  summaryEnabled: boolean;
+  summaryLanguage: SummaryLanguage;
 }
 
 /** Highest upload size that can take effect: the server's multipart limit, within the setting's own range. */
@@ -85,6 +158,8 @@ function toForm(settings: ServerSettings): FormState {
     serverName: settings.serverName ?? '',
     numbers,
     autoArchiveInactiveRooms: settings.autoArchiveInactiveRooms,
+    summaryEnabled: settings.summaryEnabled ?? false,
+    summaryLanguage: settings.summaryLanguage ?? DEFAULT_SUMMARY_LANGUAGE,
   };
 }
 
@@ -111,6 +186,10 @@ function validate(form: FormState, maxUploadMB: number): Partial<Record<NumberFi
       errors[field] = `Must be between ${spec.min} and ${max.toLocaleString()}`;
     }
   });
+  if (!errors.summaryManualPerHour && !errors.summaryManualPerDay
+      && Number(form.numbers.summaryManualPerDay) < Number(form.numbers.summaryManualPerHour)) {
+    errors.summaryManualPerDay = 'Must be at least the hourly limit';
+  }
   return errors;
 }
 
@@ -129,13 +208,37 @@ function toSettings(form: FormState): ServerSettings {
     messageWithdrawTimeLimitMinutes: num('messageWithdrawTimeLimitMinutes'),
     autoArchiveInactiveRooms: form.autoArchiveInactiveRooms,
     inactiveThresholdDays: num('inactiveThresholdDays'),
+    summaryEnabled: form.summaryEnabled,
+    summaryLanguage: form.summaryLanguage,
+    summaryIntervalMinutes: num('summaryIntervalMinutes'),
+    summaryMinNewMessages: num('summaryMinNewMessages'),
+    summaryMaxMessagesPerSegment: num('summaryMaxMessagesPerSegment'),
+    summaryMaxRoomsPerRun: num('summaryMaxRoomsPerRun'),
+    summaryRetentionDays: num('summaryRetentionDays'),
+    summaryManualPerHour: num('summaryManualPerHour'),
+    summaryManualPerDay: num('summaryManualPerDay'),
+    summaryRoomCooldownMinutes: num('summaryRoomCooldownMinutes'),
+    summaryManualMinNewMessages: num('summaryManualMinNewMessages'),
+    summaryMaxQueuedManual: num('summaryMaxQueuedManual'),
   };
 }
 
 const inputClass =
   'w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white text-gray-900';
 
-function Toggle({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
+function Toggle({
+  checked,
+  onChange,
+  label,
+  disabled,
+  title,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  label: string;
+  disabled?: boolean;
+  title?: string;
+}) {
   return (
     <button
       type="button"
@@ -143,7 +246,9 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: () =
       aria-checked={checked}
       aria-label={label}
       onClick={onChange}
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+      disabled={disabled}
+      title={title}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
         checked ? 'bg-blue-600' : 'bg-gray-300'
       }`}
     >
@@ -170,6 +275,7 @@ export default function ServerConfiguration() {
   }
 
   const maxUploadMB = uploadCapMB(settings);
+  const llmConfigured = settings?.llmConfigured ?? false;
   const errors = form ? validate(form, maxUploadMB) : {};
   const hasErrors = Object.keys(errors).length > 0;
 
@@ -370,6 +476,24 @@ export default function ServerConfiguration() {
           </div>
         </div>
       </div>
+
+      <RoomSummarySettings
+        enabled={form.summaryEnabled}
+        language={form.summaryLanguage}
+        llmConfigured={llmConfigured}
+        onLanguageChange={(summaryLanguage) => edit({ summaryLanguage })}
+        renderNumber={(field) => renderNumber(field as NumberField)}
+        toggle={
+          <Toggle
+            label="Enable room summaries"
+            checked={form.summaryEnabled}
+            // Turning off always works; turning on needs an LLM
+            disabled={!llmConfigured && !form.summaryEnabled}
+            title={!llmConfigured && !form.summaryEnabled ? 'LLM not configured' : undefined}
+            onChange={() => edit({ summaryEnabled: !form.summaryEnabled })}
+          />
+        }
+      />
     </div>
   );
 }

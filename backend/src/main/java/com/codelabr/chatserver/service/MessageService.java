@@ -1,8 +1,9 @@
 package com.codelabr.chatserver.service;
 
 import com.codelabr.chatserver.search.MessageSearchService;
-import com.codelabr.chatserver.exception.BadRequestException;
 import com.codelabr.chatserver.exception.AccessDeniedException;
+import com.codelabr.chatserver.exception.BadRequestException;
+import com.codelabr.chatserver.exception.BusinessRuleException;
 import com.codelabr.chatserver.exception.ResourceNotFoundException;
 import com.codelabr.chatserver.domain.Message;
 import com.codelabr.chatserver.domain.MessageUserDeletion;
@@ -20,6 +21,7 @@ import com.codelabr.chatserver.websocket.model.SendMessageRequest;
 import com.codelabr.chatserver.websocket.model.WebSocketMessage;
 import com.codelabr.chatserver.dto.CursorPageResponse;
 import com.codelabr.chatserver.dto.SearchResultResponse;
+import com.codelabr.chatserver.summary.RoomSummaryInvalidator;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -55,6 +57,7 @@ public class MessageService {
     private final MessageSearchService messageSearchService;
     private final MessageContentValidator messageContentValidator;
     private final RoomArchiveNotifier roomArchiveNotifier;
+    private final RoomSummaryInvalidator roomSummaryInvalidator;
 
     // readBy lists at most this many readers per message (readCount is always the full number)
     private static final int MAX_READ_BY_IN_DTO = 50;
@@ -378,10 +381,10 @@ public class MessageService {
     public MessageDTO editMessage(String keycloakId, Long messageId, String newContent) {
         User user = userService.findByKeycloakId(keycloakId);
         Message message = messageRepository.findById(messageId)
-                .orElseThrow(() -> new RuntimeException("Message not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Message", messageId));
 
         if (!message.getSender().getId().equals(user.getId())) {
-            throw new RuntimeException("Cannot edit other user's message");
+            throw new AccessDeniedException("NOT_MESSAGE_SENDER", "Only the sender can edit a message");
         }
 
         // Enforce edit time limit
@@ -389,7 +392,7 @@ public class MessageService {
         if (editTimeLimitMinutes != null && editTimeLimitMinutes > 0) {
             Instant editDeadline = message.getCreatedAt().plusSeconds(editTimeLimitMinutes * 60L);
             if (Instant.now().isAfter(editDeadline)) {
-                throw new RuntimeException("Message can no longer be edited. Edit time limit of " + editTimeLimitMinutes + " minutes has passed.");
+                throw new BusinessRuleException("EDIT_TIME_LIMIT_PASSED", "Message can no longer be edited. Edit time limit of " + editTimeLimitMinutes + " minutes has passed.");
             }
         }
 
@@ -404,6 +407,7 @@ public class MessageService {
         message.setEditedAt(Instant.now());
 
         Message saved = messageRepository.save(message);
+        roomSummaryInvalidator.messageChanged(message.getRoom().getId(), messageId);
         MessageDTO dto = MessageDTO.fromEntity(saved);
 
         broadcastToRoom(message.getRoom().getId(), WebSocketMessage.MessageType.MESSAGE_UPDATED, dto);
@@ -494,11 +498,11 @@ public class MessageService {
     public void deleteMessageForMe(String keycloakId, Long messageId) {
         User user = userService.findByKeycloakId(keycloakId);
         Message message = messageRepository.findById(messageId)
-                .orElseThrow(() -> new RuntimeException("Message not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Message", messageId));
 
         // System messages cannot be deleted
         if (message.getType() == Message.MessageType.SYSTEM) {
-            throw new RuntimeException("System messages cannot be deleted");
+            throw new BusinessRuleException("SYSTEM_MESSAGE", "System messages cannot be deleted");
         }
 
         // Check if already deleted for this user
@@ -553,15 +557,15 @@ public class MessageService {
     public void deleteMessageForEveryone(String keycloakId, Long messageId) {
         User user = userService.findByKeycloakId(keycloakId);
         Message message = messageRepository.findById(messageId)
-                .orElseThrow(() -> new RuntimeException("Message not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Message", messageId));
 
         // System messages cannot be deleted
         if (message.getType() == Message.MessageType.SYSTEM) {
-            throw new RuntimeException("System messages cannot be deleted");
+            throw new BusinessRuleException("SYSTEM_MESSAGE", "System messages cannot be deleted");
         }
 
         if (!message.getSender().getId().equals(user.getId())) {
-            throw new RuntimeException("Only the sender can delete a message for everyone");
+            throw new AccessDeniedException("NOT_MESSAGE_SENDER", "Only the sender can delete a message for everyone");
         }
 
         // Enforce withdraw time limit
@@ -569,12 +573,14 @@ public class MessageService {
         if (withdrawTimeLimitMinutes != null && withdrawTimeLimitMinutes > 0) {
             Instant withdrawDeadline = message.getCreatedAt().plusSeconds(withdrawTimeLimitMinutes * 60L);
             if (Instant.now().isAfter(withdrawDeadline)) {
-                throw new RuntimeException("Message can no longer be withdrawn. Withdraw time limit of " + withdrawTimeLimitMinutes + " minutes has passed.");
+                throw new BusinessRuleException("WITHDRAW_TIME_LIMIT_PASSED", "Message can no longer be withdrawn. Withdraw time limit of " + withdrawTimeLimitMinutes + " minutes has passed.");
             }
         }
 
         message.setIsDeleted(true);
-        messageRepository.save(message);
+        messageRepository.saveAndFlush(message);
+        // After the flush, so the count of messages left in the segment no longer includes this one
+        roomSummaryInvalidator.messageChanged(message.getRoom().getId(), messageId);
 
         // Fetch the new last message for the room (after this message is deleted)
         Message newLastMessage = messageRepository.findLatestMessageByRoomId(message.getRoom().getId());

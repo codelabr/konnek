@@ -10,7 +10,7 @@ import type {
   SystemInfo,
 } from '@/types';
 
-export type ConnectionTestService = 's3' | 'redis' | 'keycloak' | 'livekit' | 'sip';
+export type ConnectionTestService = 's3' | 'redis' | 'keycloak' | 'livekit' | 'sip' | 'llm';
 
 export const settingsService = {
   getAdminProfile: async (): Promise<AdminProfile> => {
@@ -60,6 +60,12 @@ export const settingsService = {
   // Clears the Redis caches that are rebuilt from the database (contacts, room membership)
   clearCache: async (): Promise<CacheClearResult> => {
     const response = await apiClient.post('/api/admin/settings/maintenance/cache/clear');
+    return response.data;
+  },
+
+  // Deletes every room summary; rooms are not summarized again from the start
+  deleteAllSummaries: async (): Promise<{ segmentsDeleted: number }> => {
+    const response = await apiClient.delete('/api/admin/settings/summaries');
     return response.data;
   },
 

@@ -21,21 +21,44 @@
 <p align="center">
   <a href="#install-on-a-server">Install</a> ·
   <a href="#try-it-locally">Try locally</a> ·
+  <a href="#ai-room-summaries">AI summaries</a> ·
   <a href="#features">Features</a> ·
   <a href="#architecture">Architecture</a>
 </p>
 
-Konnek puts chat, audio/video and group calls, a SIP phone in the browser, file sharing, polls and live location into one web app, with single sign-on, MFA, an audit log and an admin portal. Every component, from the database to the call server, runs on infrastructure you control.
+Konnek puts chat, audio/video and group calls, a SIP phone in the browser, file sharing, polls and live location into one web app, with single sign-on, MFA, an audit log and an admin portal. AI room summaries come from a model on your own server. Every component, from the database to the call server and the LLM, runs on infrastructure you control.
 
 It runs in Chrome, Edge and Firefox and installs as a PWA; there is no native mobile app.
 
-https://github.com/user-attachments/assets/5935ba4c-544a-40d8-a31d-948307df9137
+<p align="center">
+  <img src=".github/assets/konnek-demo.gif" alt="Konnek demo at double speed: group chat with pins, reactions and polls, file sharing, real-time messages across nodes, audio calls and screen sharing, and the admin portal" width="900">
+  <br>
+  <sub>Demo at 2× speed.</sub>
+</p>
 
 > **Status:** in active development, not yet production-ready.
 
+## AI room summaries
+
+<p align="center">
+  <img src=".github/assets/room-summaries.png" alt="The Release 2.4 group chat in Konnek with the AI summary panel open: an overview of 8 messages, the topics discussed, the decisions taken and a link back to the messages" width="900">
+</p>
+
+**Back from a day off with 300 unread messages? Read the summary instead.** Konnek writes short summaries of each conversation with an LLM running on your own server, so catching up takes seconds and no message ever leaves your infrastructure.
+
+- **Private by design.** A local model through Ollama (or any OpenAI-compatible server on your network). No cloud AI service, no API key, no data sent out.
+- **More than a paragraph.** Every summary lists the topics, the **decisions**, the **action items with owners and due dates**, and the **open questions**, with a link that jumps to the messages it covers.
+- **"You missed 37 messages."** Open a busy room and a card shows what happened while you were away.
+- **On a schedule, or right now.** Summaries are written in the background at an interval the admin sets; *Summarize now* gives an instant one, protected by per-user quotas and a per-room cooldown so the model is never flooded.
+- **Always in sync with the chat.** Edit or withdraw a message and the summary that covered it is hidden and written again.
+- **People stay in control.** Summaries are off until a user turns them on (all rooms, or only direct messages, groups or channels); any room can opt out; admins have a kill switch, retention and a "delete all summaries" button, all audited.
+- **One command to run.** `docker compose --profile llm up -d` starts Ollama next to the stack and downloads the model; English, Spanish and Vietnamese summaries out of the box.
+
+Summaries are for reading only: there is no chatbot and no prompt box, and message text is passed to the model as data with a fixed JSON output, so a message cannot instruct the model. Setup and sizing: [docker/README.md](docker/README.md#room-summaries-profile-llm) and [docker/server/README.md](docker/server/README.md#room-summaries-optional).
+
 ## Why Konnek
 
-- **Your data stays in-house.** MySQL, encrypted S3 storage, Keycloak, LiveKit and Meilisearch are all self-hosted; even map tiles are proxied by your own server.
+- **Your data stays in-house.** MySQL, encrypted S3 storage, Keycloak, LiveKit, Meilisearch and the LLM behind room summaries are all self-hosted; even map tiles are proxied by your own server.
 - **The phone system sits next to the chat.** Users with an extension make and take SIP calls in the browser, with call history and a personal address book.
 - **Built for audits.** An append-only audit log, AES-256-GCM encrypted columns with key rotation, configurable retention, and mandatory OTP for admins.
 - **Secure by default.** Tokens never reach JavaScript, every access is checked against room membership, a strict CSP is in place, and there are no default credentials.
@@ -61,6 +84,8 @@ nano .env          # set KONNEK_DOMAIN, AUTH_DOMAIN, LIVE_DOMAIN, ACME_EMAIL and
 docker compose up -d
 ```
 
+For AI room summaries, also set `LLM_BASE_URL=http://ollama:11434/v1` in `.env` and start with `docker compose --profile llm up -d` (a GPU is recommended; see [Room summaries](docker/server/README.md#room-summaries-optional)).
+
 Open the ports listed below in the firewall, then go to `https://KONNEK_DOMAIN/` and sign in as `admin` with the `KONNEK_SEED_PASSWORD` from `.env`. You are asked to set up an authenticator app on that first sign-in. Accounts and roles are managed in Keycloak at `https://AUTH_DOMAIN/admin`.
 
 | Ports | Used by |
@@ -79,7 +104,7 @@ Copy-Item .env.example .env   # bash: cp .env.example .env, then replace every C
 docker compose up -d --build
 ```
 
-The first build takes a few minutes. Then open the chat at http://localhost:8088/webchat/ and the admin portal at http://localhost:8088/. You can sign in as `admin`, `bob` (moderator) or `alice` (user); all three use the `KONNEK_SEED_PASSWORD` you set. `docker compose --profile scale up -d` adds a second API node and a worker. Details: [docker/README.md](docker/README.md).
+The first build takes a few minutes. Then open the chat at http://localhost:8088/webchat/ and the admin portal at http://localhost:8088/. You can sign in as `admin`, `bob` (moderator) or `alice` (user); all three use the `KONNEK_SEED_PASSWORD` you set. `docker compose --profile scale up -d` adds a second API node and a worker; `--profile llm` adds Ollama for AI room summaries (set `LLM_BASE_URL` first, see the Docker guide). Details: [docker/README.md](docker/README.md).
 
 ## Features
 
@@ -89,6 +114,7 @@ The first build takes a few minutes. Then open the chat at http://localhost:8088
 | Conversations | Pin, mute, mark as unread, hide, archive, personal labels; friend requests, blocking, nicknames; address book for external contacts |
 | Calls | One-to-one and group audio/video calls and screen sharing on a self-hosted LiveKit server; a SIP phone in the browser with call history |
 | Files | Direct upload and download through presigned URLs; thumbnails made in a sandbox; preview of images, video, PDF, Word and Excel; storage quotas |
+| AI summaries | Room summaries from a local LLM with topics, decisions, action items and open questions; a "you missed" card; scheduled and on-demand with quotas; opt-in per user, opt-out per room |
 | Search | Full-text search with Meilisearch and a SQL fallback; every hit is checked again against the database |
 | Admin portal | Dashboard and analytics; users, rooms and media; limits, retention and auto-archiving; SIP setup, search reindexing, data re-encryption and the audit log |
 
@@ -102,6 +128,7 @@ The first build takes a few minutes. Then open the chat at http://localhost:8088
 | Web apps | React 19, Vite, TypeScript, Tailwind CSS, Zustand, TanStack Query, LiveKit client, JsSIP, Leaflet |
 | Data | MySQL 8.4 (optional read replica), Redis 7, RabbitMQ 4.1, Meilisearch, SeaweedFS (S3) |
 | Identity and media | Keycloak 26 (OIDC, MFA, Konnek theme), LiveKit 1.9 |
+| AI (optional) | Ollama or any OpenAI-compatible server, JSON-schema output, jobs on a RabbitMQ priority queue |
 | Delivery | Docker Compose, Caddy or nginx, GitHub Actions (tests, lint, `npm audit`, Trivy), Playwright, images on GHCR for amd64 and arm64 |
 
 <details>
