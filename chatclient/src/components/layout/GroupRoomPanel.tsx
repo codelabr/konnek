@@ -29,6 +29,7 @@ import { validateFileSize } from '../../utils/fileValidation';
 import { getServerErrorMessage } from '../../utils/apiError';
 import { Avatar } from '../common/Avatar';
 import { RoomSharedMedia } from './RoomSharedMedia';
+import { RoomSummaryToggle } from '../summary/RoomSummaryToggle';
 import { GroupAvatar } from '../common/GroupAvatar';
 import { Tooltip } from '../common/Tooltip';
 import { AddMembersModal } from '../modals/AddMembersModal';
@@ -787,6 +788,8 @@ export function GroupRoomPanel({ room, onClose }: GroupRoomPanelProps) {
         </div>
 
         <RoomSharedMedia roomId={room.id} />
+
+        <RoomSummaryToggle room={room} />
 
         {/* Bottom Actions */}
         <div className="px-4 py-4 border-t border-gray-100 space-y-2">

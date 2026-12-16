@@ -20,6 +20,7 @@ import {
 import { getIntlLocale } from '../../i18n';
 import { Avatar } from '../common/Avatar';
 import { RoomSharedMedia } from './RoomSharedMedia';
+import { RoomSummaryToggle } from '../summary/RoomSummaryToggle';
 import { Tooltip } from '../common/Tooltip';
 import { FriendRequestDialog } from '../modals/FriendRequestDialog';
 import { useChatStore } from '../../store/chatStore';
@@ -634,6 +635,8 @@ export function DirectRoomPanel({ room, onClose }: DirectRoomPanelProps) {
         </div>
 
         <RoomSharedMedia roomId={room.id} />
+
+        <RoomSummaryToggle room={room} />
 
         {/* Delete Conversation History */}
         <div className="px-4 py-4 border-t border-gray-100">
