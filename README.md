@@ -121,7 +121,7 @@ The first build takes a few minutes. Then open the chat at http://localhost:8088
 | Backend | Spring Boot 4.0, Java 25 (virtual threads), STOMP over WebSocket, Flyway, ShedLock |
 | Web apps | React 19, Vite, TypeScript, Tailwind CSS, Zustand, TanStack Query, LiveKit client, JsSIP, Leaflet |
 | Data | MySQL 8.4 (optional read replica), Redis 7, RabbitMQ 4.1, Meilisearch, SeaweedFS (S3) |
-| Identity and media | Keycloak 26 (OIDC, MFA, Konnek theme), LiveKit 1.9 |
+| Identity and media | Keycloak 26 (OIDC, MFA, Konnek theme), LiveKit 1.14 |
 | AI (optional) | Ollama or any OpenAI-compatible server, JSON-schema output, jobs on a RabbitMQ priority queue |
 | Delivery | Docker Compose, Caddy or nginx, GitHub Actions (tests, lint, `npm audit`, Trivy), Playwright, images on GHCR for amd64 and arm64 |
 
