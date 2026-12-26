@@ -12,7 +12,10 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -22,6 +25,11 @@ import java.util.stream.Collectors;
 /**
  * Service for managing group audio/video calls.
  * Handles call initiation, joining, leaving, and ending for group rooms.
+ *
+ * <p>Participants join and leave at the same moment, and a hang-up also arrives as a LiveKit webhook. Every method
+ * that changes a call or its participants therefore locks the call row first ({@code findByIdForUpdate}) and runs
+ * in READ COMMITTED, so the request that waited for the lock sees what the previous one committed (under the
+ * default REPEATABLE READ its snapshot could predate that commit).
  */
 @Slf4j
 @Service
@@ -144,12 +152,12 @@ public class GroupCallService {
     /**
      * Join an existing group call
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public GroupCallDTO joinGroupCall(String keycloakId, Long callId) {
         User user = userService.findByKeycloakId(keycloakId);
         log.info("User {} attempting to join group call {}", user.getUsername(), callId);
 
-        GroupCall groupCall = groupCallRepository.findById(callId)
+        GroupCall groupCall = groupCallRepository.findByIdForUpdate(callId)
                 .orElseThrow(() -> {
                     log.warn("Group call {} not found", callId);
                     return new IllegalArgumentException("Group call not found");
@@ -240,9 +248,11 @@ public class GroupCallService {
     /**
      * Decline an incoming group call
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void declineGroupCall(String keycloakId, Long callId) {
         User user = userService.findByKeycloakId(keycloakId);
+        groupCallRepository.findByIdForUpdate(callId)
+                .orElseThrow(() -> new IllegalArgumentException("Group call not found"));
         GroupCallParticipant participant = participantRepository.findByCallIdAndUserId(callId, user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("You are not invited to this call"));
 
@@ -257,17 +267,22 @@ public class GroupCallService {
     }
 
     /**
-     * Leave a group call
+     * Leave a group call. The client disconnects from LiveKit before it calls this, so the participant_left
+     * webhook may already have marked the user as LEFT: that is a successful hang-up, not an error.
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void leaveGroupCall(String keycloakId, Long callId) {
         User user = userService.findByKeycloakId(keycloakId);
-        GroupCall groupCall = groupCallRepository.findById(callId)
+        GroupCall groupCall = groupCallRepository.findByIdForUpdate(callId)
                 .orElseThrow(() -> new IllegalArgumentException("Group call not found"));
 
         GroupCallParticipant participant = participantRepository.findByCallIdAndUserId(callId, user.getId())
                 .orElseThrow(() -> new IllegalStateException("You are not in this call"));
 
+        if (participant.getStatus() == GroupCallParticipant.ParticipantStatus.LEFT) {
+            log.debug("User {} already left group call {}", user.getUsername(), callId);
+            return;
+        }
         if (participant.getStatus() != GroupCallParticipant.ParticipantStatus.JOINED) {
             throw new IllegalStateException("You are not currently in this call");
         }
@@ -299,10 +314,10 @@ public class GroupCallService {
     /**
      * End a group call (only starter or when last person leaves)
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void endGroupCall(String keycloakId, Long callId) {
         User user = userService.findByKeycloakId(keycloakId);
-        GroupCall groupCall = groupCallRepository.findById(callId)
+        GroupCall groupCall = groupCallRepository.findByIdForUpdate(callId)
                 .orElseThrow(() -> new IllegalArgumentException("Group call not found"));
 
         // Allow only the starter or any active participant to end the call
@@ -442,7 +457,7 @@ public class GroupCallService {
      */
     @Scheduled(fixedRate = 5000) // Run every 5 seconds
     @SchedulerLock(name = "group-call-timeouts", lockAtMostFor = "PT4S")
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void checkGroupCallTimeouts() {
         Set<String> timeoutKeys = com.codelabr.chatserver.util.RedisKeyScanner.scan(redisTemplate, GROUP_CALL_TIMEOUT_PREFIX + "*");
         if (timeoutKeys == null || timeoutKeys.isEmpty()) {
@@ -471,7 +486,7 @@ public class GroupCallService {
      * Handle ring timeout for a group call
      */
     private void handleRingTimeout(Long callId) {
-        GroupCall groupCall = groupCallRepository.findById(callId).orElse(null);
+        GroupCall groupCall = groupCallRepository.findByIdForUpdate(callId).orElse(null);
         if (groupCall == null || groupCall.getStatus() != GroupCall.GroupCallStatus.RINGING) {
             clearGroupCallTimeout(callId);
             return;
@@ -657,13 +672,19 @@ public class GroupCallService {
 
     // ============ WebSocket notification helpers ============
 
+    /** Sent after commit, so clients never get an event of a request that was rolled back. */
     private void sendGroupCallEvent(String keycloakId, GroupCallEventDTO event) {
         WebSocketMessage wsMessage = WebSocketMessage.builder()
                 .type(WebSocketMessage.MessageType.GROUP_CALL_EVENT)
                 .timestamp(Instant.now())
                 .data(event)
                 .build();
-        messagingTemplate.convertAndSendToUser(keycloakId, "/queue/group-calls", wsMessage);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                messagingTemplate.convertAndSendToUser(keycloakId, "/queue/group-calls", wsMessage);
+            }
+        });
     }
 
     private void notifyAllParticipants(GroupCall groupCall, GroupCallEventDTO event) {

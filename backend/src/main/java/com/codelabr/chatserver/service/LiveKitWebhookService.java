@@ -10,6 +10,7 @@ import livekit.LivekitWebhook;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -57,10 +58,13 @@ public class LiveKitWebhookService {
     /**
      * Process an incoming LiveKit webhook.
      *
+     * The handlers lock the call row in READ COMMITTED like GroupCallService does: a webhook usually arrives
+     * while the same user's hang-up request is running.
+     *
      * @param body       Raw request body (JSON)
      * @param authHeader Authorization header for signature verification
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void processWebhook(String body, String authHeader) {
         // 1. Verify signature and parse the event
         LivekitWebhook.WebhookEvent event;
@@ -123,7 +127,7 @@ public class LiveKitWebhookService {
         }
 
         // Find the group call by LiveKit room name
-        Optional<GroupCall> callOpt = groupCallRepository.findByLivekitRoomName(roomName);
+        Optional<GroupCall> callOpt = groupCallRepository.findByLivekitRoomNameForUpdate(roomName);
         if (callOpt.isEmpty()) {
             log.warn("[LiveKit Webhook] No group call found for room '{}'", roomName);
             return;
@@ -164,9 +168,7 @@ public class LiveKitWebhookService {
             try {
                 groupCallService.leaveGroupCall(user.getKeycloakId(), groupCall.getId());
             } catch (Exception e) {
-                // leaveGroupCall may throw if the user is already left (race with explicit leave)
-                log.debug("[LiveKit Webhook] leaveGroupCall for user {} failed (likely already left): {}",
-                        userId, e.getMessage());
+                log.warn("[LiveKit Webhook] leaveGroupCall for user {} failed: {}", userId, e.getMessage());
             }
         });
     }
@@ -176,7 +178,7 @@ public class LiveKitWebhookService {
      * If our database still thinks the call is active, end it.
      */
     private void handleRoomFinished(String roomName) {
-        groupCallRepository.findByLivekitRoomName(roomName).ifPresent(groupCall -> {
+        groupCallRepository.findByLivekitRoomNameForUpdate(roomName).ifPresent(groupCall -> {
             if (groupCall.getStatus() != GroupCall.GroupCallStatus.ENDED) {
                 log.info("[LiveKit Webhook] Room '{}' finished but call {} is still {}, ending it",
                         roomName, groupCall.getId(), groupCall.getStatus());

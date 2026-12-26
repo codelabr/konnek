@@ -56,6 +56,12 @@ Spring Boot 4.0 / Java 25 (virtual threads), package `com.codelabr.chatserver`, 
 - `WebSocketAuthInterceptor`: CONNECT needs a valid JWT and an enabled user; SUBSCRIBE only `/user/queue/**`, `/topic/room.{id}[.suffix]` of rooms you are in, or `/topic/settings`; SEND only `/app/**`.
 - SUBSCRIBE is authorized once, so any path that takes a user out of a room calls `WebSocketSessionRegistry.closeUserSessionsAfterCommit` for that user (see `RoomService.applyRemoveMember`, `leaveRoom`).
 
+## Calls (1:1 and group)
+
+- Both sides, the timeout jobs and LiveKit's `participant_left` webhook act on one call at the same moment. Every method that changes the state of a call or its participants loads the call with `findByIdForUpdate` (row lock) before any other call query, in `@Transactional(isolation = READ_COMMITTED)`. Lock first: a call already loaded without the lock fails the version check.
+- Send call events after commit (`sendCallEventAfterCommit`, `GroupCallService.sendGroupCallEvent`).
+- Leaving a group call twice succeeds: the client disconnects from LiveKit first, so the webhook can mark the user `LEFT` before the request arrives.
+
 ## Search (Meilisearch)
 
 - `MessageSearchListener` writes `search_outbox` rows in the same transaction; `MessageSearchIndexer` drains it every 2 s. AUDIO is never indexed.
