@@ -121,6 +121,10 @@ jobs:
         if: env.PUBLISH == 'true'
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      # Re-runs the OS package upgrade in both Dockerfiles once a day instead of taking it from the layer cache
+      - name: Set the date of the OS security updates
+        run: echo "SECURITY_UPDATES=$(date -u +%F)" >> "$GITHUB_ENV"
+
       # amd64 build loaded into the local daemon for the scans; the publish step below reuses its layer cache
       - name: Build backend image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -128,6 +132,7 @@ jobs:
           context: backend
           load: true
           tags: konnek-backend:ci
+          build-args: SECURITY_UPDATES=${{ env.SECURITY_UPDATES }}
           cache-from: type=gha,scope=backend
           cache-to: type=gha,scope=backend,mode=max
       - name: Build web image
@@ -137,6 +142,7 @@ jobs:
           file: docker/web/Dockerfile
           load: true
           tags: konnek-web:ci
+          build-args: SECURITY_UPDATES=${{ env.SECURITY_UPDATES }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
       - name: Scan backend image
@@ -198,6 +204,7 @@ jobs:
           push: true
           tags: ${{ steps.backend-meta.outputs.tags }}
           labels: ${{ steps.backend-meta.outputs.labels }}
+          build-args: SECURITY_UPDATES=${{ env.SECURITY_UPDATES }}
           cache-from: |
             type=gha,scope=backend
             type=gha,scope=backend-multiarch
@@ -212,6 +219,7 @@ jobs:
           push: true
           tags: ${{ steps.web-meta.outputs.tags }}
           labels: ${{ steps.web-meta.outputs.labels }}
+          build-args: SECURITY_UPDATES=${{ env.SECURITY_UPDATES }}
           cache-from: |
             type=gha,scope=web
             type=gha,scope=web-multiarch
