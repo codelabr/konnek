@@ -1,7 +1,9 @@
 package com.codelabr.chatserver.repository;
 
 import com.codelabr.chatserver.domain.GroupCall;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -18,10 +20,15 @@ public interface GroupCallRepository extends JpaRepository<GroupCall, Long> {
     @Query("SELECT gc FROM GroupCall gc WHERE gc.room.id = :roomId AND gc.status IN ('RINGING', 'ACTIVE')")
     Optional<GroupCall> findActiveCallByRoomId(@Param("roomId") Long roomId);
 
-    /**
-     * Find group call by LiveKit room name
-     */
-    Optional<GroupCall> findByLivekitRoomName(String livekitRoomName);
+    /** Row lock (SELECT ... FOR UPDATE) to serialise concurrent state transitions of one group call. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT gc FROM GroupCall gc WHERE gc.id = :id")
+    Optional<GroupCall> findByIdForUpdate(@Param("id") Long id);
+
+    /** Same row lock as {@link #findByIdForUpdate}, for LiveKit webhooks, which only know the room name. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT gc FROM GroupCall gc WHERE gc.livekitRoomName = :roomName")
+    Optional<GroupCall> findByLivekitRoomNameForUpdate(@Param("roomName") String roomName);
 
     /**
      * Find calls that are in RINGING status and have exceeded timeout

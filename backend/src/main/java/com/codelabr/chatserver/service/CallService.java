@@ -28,6 +28,10 @@ import java.util.Set;
 /**
  * Service for managing audio/video calls.
  * Handles call initiation, acceptance, rejection, and ending.
+ *
+ * <p>Every method that changes the state of a call or its participants locks the call row first
+ * ({@code findByIdForUpdate}) and runs in READ COMMITTED, because both sides and the timeout job can act on the
+ * same call at the same moment: the one that waited for the lock then sees what the other committed.
  */
 @Slf4j
 @Service
@@ -158,7 +162,7 @@ public class CallService {
 
         // Notify the callee via STOMP (with the callee's alias for the caller, if any)
         CallEventDTO incomingCallEvent = buildIncomingCallEvent(call, isStrangerCall);
-        sendCallEvent(callee.getKeycloakId(), incomingCallEvent);
+        sendCallEventAfterCommit(callee.getKeycloakId(), incomingCallEvent);
 
         log.info("Call {} initiated by {} to {} in room {} (type: {}, stranger: {})",
                 call.getId(), caller.getUsername(), callee.getUsername(), room.getId(), request.getType(), isStrangerCall);
@@ -169,10 +173,10 @@ public class CallService {
     /**
      * Accept an incoming call
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CallDTO acceptCall(String keycloakId, Long callId) {
         User callee = userService.findByKeycloakId(keycloakId);
-        Call call = callRepository.findById(callId)
+        Call call = callRepository.findByIdForUpdate(callId)
                 .orElseThrow(() -> new IllegalArgumentException("Call not found"));
 
         // Validate callee
@@ -207,7 +211,7 @@ public class CallService {
                 call.getLivekitRoomName(), callee, call.getType(), canPublishVideo, true);
 
         // Notify the caller
-        sendCallEvent(call.getCaller().getKeycloakId(),
+        sendCallEventAfterCommit(call.getCaller().getKeycloakId(),
                 CallEventDTO.statusUpdate(call, CallEventDTO.CallEventType.CALL_ACCEPTED));
 
         log.info("Call {} accepted by {}", callId, callee.getUsername());
@@ -254,9 +258,9 @@ public class CallService {
             callStateService.updateCallStatus(callId, Call.CallStatus.ACTIVE);
 
             // Notify both parties that call is now active
-            sendCallEvent(call.getCaller().getKeycloakId(),
+            sendCallEventAfterCommit(call.getCaller().getKeycloakId(),
                     CallEventDTO.statusUpdate(call, CallEventDTO.CallEventType.CALL_CONNECTED));
-            sendCallEvent(call.getCallee().getKeycloakId(),
+            sendCallEventAfterCommit(call.getCallee().getKeycloakId(),
                     CallEventDTO.statusUpdate(call, CallEventDTO.CallEventType.CALL_CONNECTED));
 
             log.info("Call {} is now active", callId);
@@ -266,10 +270,10 @@ public class CallService {
     /**
      * Decline an incoming call
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void declineCall(String keycloakId, Long callId) {
         User callee = userService.findByKeycloakId(keycloakId);
-        Call call = callRepository.findById(callId)
+        Call call = callRepository.findByIdForUpdate(callId)
                 .orElseThrow(() -> new IllegalArgumentException("Call not found"));
 
         // Validate callee
@@ -295,10 +299,10 @@ public class CallService {
     /**
      * Cancel an outgoing call (before it's answered)
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void cancelCall(String keycloakId, Long callId) {
         User caller = userService.findByKeycloakId(keycloakId);
-        Call call = callRepository.findById(callId)
+        Call call = callRepository.findByIdForUpdate(callId)
                 .orElseThrow(() -> new IllegalArgumentException("Call not found"));
 
         // Validate caller
@@ -324,10 +328,10 @@ public class CallService {
     /**
      * End an active call
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void endCall(String keycloakId, Long callId) {
         User user = userService.findByKeycloakId(keycloakId);
-        Call call = callRepository.findById(callId)
+        Call call = callRepository.findByIdForUpdate(callId)
                 .orElseThrow(() -> new IllegalArgumentException("Call not found"));
 
         // Validate user is part of the call
@@ -637,9 +641,11 @@ public class CallService {
     /**
      * Update media state for a participant
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void updateMediaState(String keycloakId, Long callId, Boolean audioEnabled, Boolean videoEnabled, Boolean screenSharing) {
         User user = userService.findByKeycloakId(keycloakId);
+        Call call = callRepository.findByIdForUpdate(callId)
+                .orElseThrow(() -> new IllegalArgumentException("Call not found"));
 
         CallParticipant participant = callParticipantRepository
                 .findByCallIdAndUserId(callId, user.getId())
@@ -652,7 +658,6 @@ public class CallService {
             participant.setVideoEnabled(videoEnabled);
             // Track if video was enabled during the call
             if (videoEnabled) {
-                Call call = participant.getCall();
                 if (!call.getVideoEnabled()) {
                     call.setVideoEnabled(true);
                     callRepository.save(call);
@@ -670,7 +675,6 @@ public class CallService {
             participant.setScreenSharing(screenSharing);
             // Track if screen sharing was used
             if (screenSharing) {
-                Call call = participant.getCall();
                 if (!call.getScreenShareUsed()) {
                     call.setScreenShareUsed(true);
                     callRepository.save(call);
@@ -681,7 +685,6 @@ public class CallService {
         callParticipantRepository.save(participant);
 
         // Notify other participant
-        Call call = callRepository.findById(callId).orElseThrow();
         String otherUserKeycloakId = call.getCaller().getId().equals(user.getId())
                 ? call.getCallee().getKeycloakId()
                 : call.getCaller().getKeycloakId();
@@ -697,7 +700,7 @@ public class CallService {
             eventType = CallEventDTO.CallEventType.AUDIO_TOGGLED;
         }
 
-        sendCallEvent(otherUserKeycloakId, CallEventDTO.mediaToggle(
+        sendCallEventAfterCommit(otherUserKeycloakId, CallEventDTO.mediaToggle(
                 callId, user.getId(), eventType, audioEnabled, videoEnabled, screenSharing));
     }
 
@@ -772,9 +775,11 @@ public class CallService {
     /**
      * Handle user reconnecting to a call
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void handleReconnecting(String keycloakId, Long callId) {
         User user = userService.findByKeycloakId(keycloakId);
+        Call call = callRepository.findByIdForUpdate(callId)
+                .orElseThrow(() -> new IllegalArgumentException("Call not found"));
 
         CallParticipant participant = callParticipantRepository
                 .findByCallIdAndUserId(callId, user.getId())
@@ -786,7 +791,6 @@ public class CallService {
         callStateService.setReconnecting(user.getId(), callId);
 
         // Notify other participant
-        Call call = callRepository.findById(callId).orElseThrow();
         String otherUserKeycloakId = call.getCaller().getId().equals(user.getId())
                 ? call.getCallee().getKeycloakId()
                 : call.getCaller().getKeycloakId();
@@ -798,16 +802,18 @@ public class CallService {
                 .timestamp(Instant.now())
                 .build();
 
-        sendCallEvent(otherUserKeycloakId, event);
+        sendCallEventAfterCommit(otherUserKeycloakId, event);
         log.info("User {} is reconnecting to call {}", user.getUsername(), callId);
     }
 
     /**
      * Handle user reconnected to a call
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void handleReconnected(String keycloakId, Long callId) {
         User user = userService.findByKeycloakId(keycloakId);
+        Call call = callRepository.findByIdForUpdate(callId)
+                .orElseThrow(() -> new IllegalArgumentException("Call not found"));
 
         CallParticipant participant = callParticipantRepository
                 .findByCallIdAndUserId(callId, user.getId())
@@ -819,7 +825,6 @@ public class CallService {
         callStateService.clearReconnecting(user.getId(), callId);
 
         // Notify other participant
-        Call call = callRepository.findById(callId).orElseThrow();
         String otherUserKeycloakId = call.getCaller().getId().equals(user.getId())
                 ? call.getCallee().getKeycloakId()
                 : call.getCaller().getKeycloakId();
@@ -831,7 +836,7 @@ public class CallService {
                 .timestamp(Instant.now())
                 .build();
 
-        sendCallEvent(otherUserKeycloakId, event);
+        sendCallEventAfterCommit(otherUserKeycloakId, event);
         log.info("User {} reconnected to call {}", user.getUsername(), callId);
     }
 
@@ -875,13 +880,13 @@ public class CallService {
      */
     @Scheduled(fixedRate = 5000) // Run every 5 seconds
     @SchedulerLock(name = "call-timeouts", lockAtMostFor = "PT4S")
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void checkCallTimeouts() {
         Set<String> timedOutCallIds = callStateService.getTimedOutCalls();
         for (String callIdStr : timedOutCallIds) {
             try {
                 Long callId = Long.parseLong(callIdStr);
-                Call call = callRepository.findById(callId).orElse(null);
+                Call call = callRepository.findByIdForUpdate(callId).orElse(null);
 
                 if (call != null && call.getStatus() == Call.CallStatus.RINGING) {
                     log.info("Call {} timed out", callId);
