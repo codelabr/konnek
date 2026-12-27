@@ -24,11 +24,15 @@ FROM eclipse-temurin:25-jre
 # curl is only for the compose/Kubernetes healthcheck (/actuator/health/readiness); the 25-jre image ships without it.
 # libva-drm2: the linux-arm64 FFmpeg of ffmpeg-platform links against it (the linux-x86_64 build does not).
 # Acquire::Retries: retry downloads that fail while an Ubuntu mirror is syncing
+# pebble: Ubuntu's service manager, a Go binary outside any package, so apt cannot patch it; nothing here uses it
+# SECURITY_UPDATES: CI passes the current date, otherwise a cached layer would keep yesterday's packages forever
 ARG TARGETARCH
+ARG SECURITY_UPDATES=
 RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries \
     && apt-get update && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends curl \
     && if [ "$TARGETARCH" = "arm64" ]; then apt-get install -y --no-install-recommends libva-drm2; fi \
+    && rm -f /usr/bin/pebble \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --system konnek && useradd --system --gid konnek --home /app konnek \
